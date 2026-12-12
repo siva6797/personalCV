@@ -24,6 +24,7 @@ import feedparser
 import requests
 import yaml
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel, Field
@@ -256,24 +257,86 @@ WRITING & FORMAT REQUIREMENTS:
 """
 
 
+DEFAULT_TEXT_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.6-flash",
+]
+DEFAULT_IMAGE_MODELS = [
+    "gemini-3.1-flash-lite-image",
+    "gemini-nano-banana-2.1",
+    "gemini-3-pro-image",
+]
+
+
+def _unique_models(primary: str, fallbacks: list[str]) -> list[str]:
+    """Return deduplicated model list starting with primary."""
+    ordered = [primary.strip()] if primary and primary.strip() else []
+    ordered.extend(fallbacks)
+    return list(dict.fromkeys(m for m in ordered if m))
+
+
+def _discover_text_models(client: genai.Client) -> list[str]:
+    """Query the API for available Gemini text models as a last-resort fallback."""
+    discovered: list[str] = []
+    try:
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "")
+            actions = getattr(m, "supported_actions", None) or []
+            if "gemini" in name and "image" not in name and "embedding" not in name:
+                if not actions or "generateContent" in actions:
+                    discovered.append(name)
+    except Exception as exc:
+        print(f"[warn] Model discovery failed: {exc}", file=sys.stderr)
+    # Prefer flash models first
+    discovered.sort(key=lambda n: ("flash" not in n, n), reverse=False)
+    return discovered[:5]
+
+
 def generate_post_content(
     client: genai.Client,
     text_model: str,
     prompt: str,
 ) -> GeneratedPost:
     """Call Gemini to generate structured post metadata and Markdown content."""
-    response = client.models.generate_content(
-        model=text_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=GeneratedPost,
-            temperature=0.6,
-        ),
-    )
-    if response.parsed is not None:
-        return response.parsed
-    return GeneratedPost.model_validate_json(response.text)
+    candidates = _unique_models(text_model, DEFAULT_TEXT_MODELS)
+    tried: set[str] = set()
+    last_exc: Optional[Exception] = None
+
+    for attempt_round in range(2):
+        for model_name in candidates:
+            if model_name in tried:
+                continue
+            tried.add(model_name)
+            try:
+                print(f"[info] Generating article with {model_name}...")
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=GeneratedPost,
+                        temperature=0.6,
+                    ),
+                )
+                if response.parsed is not None:
+                    return response.parsed
+                return GeneratedPost.model_validate_json(response.text)
+            except genai_errors.APIError as exc:
+                last_exc = exc
+                if getattr(exc, "code", None) == 404 or "NOT_FOUND" in str(exc):
+                    print(
+                        f"[warn] Text model {model_name} unavailable ({exc}); trying fallback...",
+                        file=sys.stderr,
+                    )
+                    continue
+                raise
+        if attempt_round == 0:
+            candidates = _discover_text_models(client)
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("No Gemini text models succeeded.")
 
 
 def generate_ai_cover(
@@ -283,29 +346,31 @@ def generate_ai_cover(
     output_path: Path,
 ) -> bool:
     """Generate a 1200x630 cover image with Gemini and save as PNG."""
-    try:
-        full_prompt = (
-            f"{image_prompt}. Wide 16:9 editorial tech illustration, deep navy and cyan "
-            "cybersecurity palette, crisp lighting, minimal composition, strictly no text, "
-            "no words, no letters, no watermarks."
-        )
-        response = client.models.generate_content(
-            model=image_model,
-            contents=full_prompt,
-            config=types.GenerateContentConfig(
-                response_modalities=["IMAGE"],
-                image_config=types.ImageConfig(aspect_ratio="16:9"),
-            ),
-        )
-        for candidate in response.candidates or []:
-            for part in candidate.content.parts or []:
-                if part.inline_data and part.inline_data.data:
-                    img = Image.open(BytesIO(part.inline_data.data)).convert("RGB")
-                    img = img.resize((1200, 630), Image.Resampling.LANCZOS)
-                    img.save(output_path, format="PNG", optimize=True)
-                    return True
-    except Exception as exc:
-        print(f"[warn] AI cover generation failed ({image_model}): {exc}", file=sys.stderr)
+    full_prompt = (
+        f"{image_prompt}. Wide 16:9 editorial tech illustration, deep navy and cyan "
+        "cybersecurity palette, crisp lighting, minimal composition, strictly no text, "
+        "no words, no letters, no watermarks."
+    )
+    for model_name in _unique_models(image_model, DEFAULT_IMAGE_MODELS):
+        try:
+            print(f"[info] Trying cover image generation with {model_name}...")
+            response = client.models.generate_content(
+                model=model_name,
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
+                    response_modalities=["IMAGE"],
+                    image_config=types.ImageConfig(aspect_ratio="16:9"),
+                ),
+            )
+            for candidate in response.candidates or []:
+                for part in candidate.content.parts or []:
+                    if part.inline_data and part.inline_data.data:
+                        img = Image.open(BytesIO(part.inline_data.data)).convert("RGB")
+                        img = img.resize((1200, 630), Image.Resampling.LANCZOS)
+                        img.save(output_path, format="PNG", optimize=True)
+                        return True
+        except Exception as exc:
+            print(f"[warn] AI cover generation failed ({model_name}): {exc}", file=sys.stderr)
     return False
 
 
@@ -515,8 +580,8 @@ def main() -> int:
         print("[error] GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
         return 1
 
-    text_model = os.environ.get("GEMINI_TEXT_MODEL", "gemini-2.5-flash").strip()
-    image_model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image").strip()
+    text_model = os.environ.get("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite").strip()
+    image_model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-lite-image").strip()
 
     client = genai.Client(api_key=api_key)
     prompt = build_prompt(
@@ -526,7 +591,6 @@ def main() -> int:
         today_str=date_prefix,
     )
 
-    print(f"[info] Generating article with {text_model}...")
     post = generate_post_content(client=client, text_model=text_model, prompt=prompt)
 
     slug = sanitize_slug(post.slug, post.title)
@@ -539,7 +603,6 @@ def main() -> int:
     post_dir.mkdir(parents=True, exist_ok=True)
     cover_path = post_dir / "featured.png"
 
-    print(f"[info] Generating cover image with {image_model}...")
     ai_image_used = generate_ai_cover(
         client=client,
         image_model=image_model,

@@ -626,6 +626,11 @@ def main() -> int:
     )
     print(f"[ok] Created post: {index_path}")
     print(f"[ok] Created cover: {cover_path} (ai={ai_image_used})")
+
+    github_output = os.environ.get("GITHUB_OUTPUT", "").strip()
+    if github_output:
+        with open(github_output, "a", encoding="utf-8") as fh:
+            fh.write(f"post_dir={post_dir}\n")
     return 0
 
 

@@ -16,6 +16,11 @@ on:
         required: false
         default: false
         type: boolean
+      share_latest:
+        description: 'Skip generation and share the latest existing post to LinkedIn'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -47,6 +52,8 @@ jobs:
           pip install -r scripts/requirements.txt
 
       - name: Generate daily cybersecurity post & cover image
+        id: generate
+        if: inputs.share_latest != true
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
@@ -65,6 +72,7 @@ jobs:
 
       - name: Commit and push new post
         id: git_push
+        if: inputs.share_latest != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -85,3 +93,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         continue-on-error: true
         run: gh workflow run publish.yaml --ref main
+
+      - name: Share post to LinkedIn
+        if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
+          LINKEDIN_WEBHOOK_URL: ${{ secrets.LINKEDIN_WEBHOOK_URL }}
+          LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION || '202610' }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://securewithsiva.website' }}
+          POST_DIR: ${{ steps.generate.outputs.post_dir }}
+        run: |
+          args=()
+          if [ -n "$POST_DIR" ]; then
+            args+=(--post-dir "$POST_DIR")
+          fi
+          python scripts/share_to_linkedin.py "${args[@]}"

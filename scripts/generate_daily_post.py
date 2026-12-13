@@ -13,9 +13,11 @@ import argparse
 import datetime as dt
 import html
 import os
+import random
 import re
 import sys
 import textwrap
+import time
 from io import BytesIO
 from pathlib import Path
 from typing import List, Optional
@@ -293,12 +295,33 @@ def _discover_text_models(client: genai.Client) -> list[str]:
     return discovered[:5]
 
 
+def _is_not_found_error(exc: Exception) -> bool:
+    return getattr(exc, "code", None) == 404 or "NOT_FOUND" in str(exc)
+
+
+def _is_transient_api_error(exc: Exception) -> bool:
+    code = getattr(exc, "code", None)
+    text = str(exc).upper()
+    return code in (429, 500, 502, 503, 504) or any(
+        token in text
+        for token in (
+            "UNAVAILABLE",
+            "RESOURCE_EXHAUSTED",
+            "HIGH DEMAND",
+            "DEADLINE_EXCEEDED",
+            "INTERNAL",
+        )
+    )
+
+
 def generate_post_content(
     client: genai.Client,
     text_model: str,
     prompt: str,
+    max_retries_per_model: int = 3,
+    retry_delays: tuple[int, ...] = (5, 15),
 ) -> GeneratedPost:
-    """Call Gemini to generate structured post metadata and Markdown content."""
+    """Call Gemini with transient-error retries and automatic model fallbacks."""
     candidates = _unique_models(text_model, DEFAULT_TEXT_MODELS)
     tried: set[str] = set()
     last_exc: Optional[Exception] = None
@@ -308,29 +331,51 @@ def generate_post_content(
             if model_name in tried:
                 continue
             tried.add(model_name)
-            try:
-                print(f"[info] Generating article with {model_name}...")
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=GeneratedPost,
-                        temperature=0.6,
-                    ),
-                )
-                if response.parsed is not None:
-                    return response.parsed
-                return GeneratedPost.model_validate_json(response.text)
-            except genai_errors.APIError as exc:
-                last_exc = exc
-                if getattr(exc, "code", None) == 404 or "NOT_FOUND" in str(exc):
+
+            for attempt in range(1, max_retries_per_model + 1):
+                try:
                     print(
-                        f"[warn] Text model {model_name} unavailable ({exc}); trying fallback...",
-                        file=sys.stderr,
+                        f"[info] Generating article with {model_name} "
+                        f"(attempt {attempt}/{max_retries_per_model})..."
                     )
-                    continue
-                raise
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            response_mime_type="application/json",
+                            response_schema=GeneratedPost,
+                            temperature=0.6,
+                        ),
+                    )
+                    if response.parsed is not None:
+                        return response.parsed
+                    return GeneratedPost.model_validate_json(response.text)
+                except genai_errors.APIError as exc:
+                    last_exc = exc
+                    if _is_not_found_error(exc):
+                        print(
+                            f"[warn] Text model {model_name} unavailable ({exc}); trying fallback...",
+                            file=sys.stderr,
+                        )
+                        break
+                    if _is_transient_api_error(exc):
+                        if attempt < max_retries_per_model:
+                            base_delay = retry_delays[min(attempt - 1, len(retry_delays) - 1)]
+                            wait_s = base_delay + random.uniform(0.0, 3.0)
+                            print(
+                                f"[warn] Transient Gemini API error on {model_name} ({exc}); "
+                                f"retrying in {wait_s:.1f}s...",
+                                file=sys.stderr,
+                            )
+                            time.sleep(wait_s)
+                            continue
+                        print(
+                            f"[warn] {model_name} remained overloaded after {max_retries_per_model} "
+                            "attempts; trying fallback model...",
+                            file=sys.stderr,
+                        )
+                        break
+                    raise
         if attempt_round == 0:
             candidates = _discover_text_models(client)
 

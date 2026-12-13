@@ -80,7 +80,7 @@ class GeneratedPost(BaseModel):
     body_markdown: str = Field(
         description=(
             "Full Markdown article body (without frontmatter) written in a warm, simple human tone "
-            "with human context, clear technical breakdown, defensive code blocks, mitigation checklist, "
+            "with real-world impact, clear technical breakdown, defensive code blocks, mitigation checklist, "
             "and a References section using verified URLs."
         )
     )
@@ -236,9 +236,9 @@ LIVE TRENDING CYBERSECURITY CANDIDATES:
 
 WRITING & FORMAT REQUIREMENTS:
 1. **Tone & Audience**: Simple, warm, engaging human tone. Write like a seasoned security engineer explaining a real-world issue over coffee to curious developers, IT folks, and everyday internet users. Avoid dry corporate jargon or robotic filler.
-2. **Human Context First**: Start with why this matters to real people, businesses, and everyday web users—paint a clear real-world scenario before diving into mechanics.
-3. **Comprehensive Detail**: Go deep enough to genuinely educate the reader (roughly 1,100–1,600 words), organized with clear `###` headings:
-   - `### Why This Matters: The Human Context`
+2. **Real-World Impact First**: Start with why this matters to real people, businesses, and everyday web users—paint a clear scenario before diving into mechanics. Never include meta-phrases like "Human Context" or "The Human Context" in headings or prose.
+3. **Comprehensive Detail**: Go deep enough to genuinely educate the reader (roughly 1,100–1,600 words), organized with clear, topic-appropriate `###` headings such as:
+   - `### Why This Matters` (or an appropriate topic-specific opening heading)
    - `### What Is Happening Under the Hood`
    - `### Practical Walkthrough & Code Examples`
    - `### How to Protect Yourself and Your Team`
@@ -498,7 +498,7 @@ def generate_fallback_cover(
     draw.line([(102, 505), (1120, 505)], fill=(30, 58, 95), width=2)
     draw.text(
         (102, 524),
-        "securewithsiva.website  •  Human-Context Web Security",
+        "securewithsiva.website  •  Web Security & Threat Insights",
         font=font_footer,
         fill=(56, 189, 248),
     )
@@ -613,7 +613,7 @@ def main() -> int:
             sample_title = candidates[0]["title"] if candidates else FALLBACK_TOPICS[0]
             generate_fallback_cover(
                 title=sample_title,
-                subtitle="Human-context breakdown, practical code walkthrough, and defense checklist.",
+                subtitle="Real-world impact, practical code walkthrough, and defense checklist.",
                 tags=["CyberSecurity", "WebSecurity"],
                 output_path=banner_path,
             )

@@ -96,15 +96,8 @@ jobs:
             curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
             echo "Triggered Netlify build hook."
           else
-            echo "[info] NETLIFY_BUILD_HOOK secret not set; skipping explicit Netlify trigger."
+            echo "[warn] NETLIFY_BUILD_HOOK secret not set; Netlify may not rebuild bot commits automatically."
           fi
-
-      - name: Trigger GitHub Pages deploy workflow
-        if: steps.git_push.outputs.pushed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        continue-on-error: true
-        run: gh workflow run publish.yaml --ref main
 
       - name: Share post to LinkedIn
         if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true

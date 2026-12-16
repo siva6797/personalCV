@@ -4,7 +4,7 @@
 # This file is formatted using YAML syntax - learn more at https://learnxinyminutes.com/docs/yaml/
 
 title: Siva Shankar # Website name
-baseURL: 'https://siva-kalahasthy.netlify.app' # Website URL
+baseURL: 'https://securewithsiva.website' # Website URL
 
 ############################
 ## LANGUAGE

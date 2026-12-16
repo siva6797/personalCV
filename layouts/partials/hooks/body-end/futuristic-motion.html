@@ -1,4 +1,4 @@
-<!-- Interactive Movable Cyber-Mesh Background & Smooth Portfolio Motion -->
+<!-- Interactive Movable Cyber-Mesh Background & Responsive Portfolio Motion -->
 <div class="cyber-scroll-progress" id="cyber-scroll-progress" aria-hidden="true"></div>
 <canvas id="cyber-mesh-canvas" aria-hidden="true"></canvas>
 
@@ -22,7 +22,7 @@
 
   // 2. Scroll-Reveal for Cards, Experience, Skills, and Stream Items
   var revealTargets = document.querySelectorAll(
-    ".home-section .card, .home-section .media.stream-item, .home-section .skills-content, #profile"
+    ".home-section .card, .home-section .media.stream-item, .home-section .view-showcase, .home-section .skills-content, #profile"
   );
   if (!prefersReduced && "IntersectionObserver" in window) {
     revealTargets.forEach(function (el) {
@@ -37,7 +37,7 @@
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+      { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
     );
     revealTargets.forEach(function (el) {
       revealObserver.observe(el);
@@ -71,14 +71,23 @@
     });
   }
 
-  // 4. Subtle 3D Interactive Tilt on Cards (Mouse-Movable Graphics)
-  if (!prefersReduced && window.matchMedia("(pointer: fine)").matches) {
-    var tiltCards = document.querySelectorAll(
-      ".experience .card, .accomplishments .card, .project-card .card, .media.stream-item"
+  // 4. Subtle 3D Interactive Tilt on Cards (Desktop/Mouse only)
+  var tiltCards = document.querySelectorAll(
+    ".experience .card, .accomplishments .card, .project-card .card, .media.stream-item"
+  );
+  function canTilt() {
+    return (
+      !prefersReduced &&
+      window.innerWidth >= 992 &&
+      window.matchMedia &&
+      window.matchMedia("(pointer: fine)").matches
     );
+  }
+  if (tiltCards.length) {
     tiltCards.forEach(function (card) {
       card.classList.add("cyber-tilt");
       card.addEventListener("mousemove", function (e) {
+        if (!canTilt()) return;
         var rect = card.getBoundingClientRect();
         var x = (e.clientX - rect.left) / rect.width - 0.5;
         var y = (e.clientY - rect.top) / rect.height - 0.5;
@@ -93,9 +102,16 @@
         card.style.transform = "";
       });
     });
+    window.addEventListener("resize", function () {
+      if (!canTilt()) {
+        tiltCards.forEach(function (card) {
+          card.style.transform = "";
+        });
+      }
+    });
   }
 
-  // 5. Interactive Movable Cyber-Mesh Canvas
+  // 5. Interactive Movable Cyber-Mesh Canvas (scales across PC, Tablet, Mobile)
   var canvas = document.getElementById("cyber-mesh-canvas");
   if (!canvas || prefersReduced) return;
   var ctx = canvas.getContext("2d");
@@ -104,6 +120,7 @@
   var width = 0;
   var height = 0;
   var nodes = [];
+  var linkDist = 145;
   var mouse = { x: -9999, y: -9999, active: false };
 
   function isDarkMode() {
@@ -118,14 +135,16 @@
     canvas.height = height * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    var targetCount = Math.min(72, Math.max(28, Math.floor((width * height) / 24000)));
+    var maxNodes = width < 576 ? 24 : width < 992 ? 42 : 70;
+    linkDist = width < 576 ? 105 : width < 992 ? 125 : 148;
+    var targetCount = Math.min(maxNodes, Math.max(18, Math.floor((width * height) / 24000)));
     nodes = [];
     for (var i = 0; i < targetCount; i++) {
       nodes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.55,
-        vy: (Math.random() - 0.5) * 0.55,
+        vx: (Math.random() - 0.5) * (width < 768 ? 0.4 : 0.55),
+        vy: (Math.random() - 0.5) * (width < 768 ? 0.4 : 0.55),
         r: Math.random() * 1.8 + 1.2,
         alt: i % 4 === 0,
       });
@@ -150,8 +169,7 @@
     ctx.clearRect(0, 0, width, height);
     var dark = isDarkMode();
 
-    // Soft cursor spotlight glow
-    if (mouse.active) {
+    if (mouse.active && width >= 768) {
       var grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 240);
       grad.addColorStop(0, dark ? "rgba(34, 211, 238, 0.14)" : "rgba(2, 132, 199, 0.10)");
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -159,7 +177,6 @@
       ctx.fillRect(mouse.x - 240, mouse.y - 240, 480, 480);
     }
 
-    var linkDist = 145;
     var mouseDist = 175;
 
     for (var i = 0; i < nodes.length; i++) {
@@ -170,8 +187,7 @@
       if (n.x < 0 || n.x > width) n.vx *= -1;
       if (n.y < 0 || n.y > height) n.vy *= -1;
 
-      // Gentle cursor magnetic repulsion/drift for responsive feel
-      if (mouse.active) {
+      if (mouse.active && width >= 768) {
         var dxm = n.x - mouse.x;
         var dym = n.y - mouse.y;
         var dm = Math.sqrt(dxm * dxm + dym * dym);
@@ -191,7 +207,6 @@
         }
       }
 
-      // Connect nearby nodes
       for (var j = i + 1; j < nodes.length; j++) {
         var m = nodes[j];
         var dx = n.x - m.x;
@@ -212,7 +227,6 @@
         }
       }
 
-      // Draw node dot
       ctx.beginPath();
       ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
       ctx.fillStyle = n.alt

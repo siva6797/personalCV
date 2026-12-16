@@ -1,5 +1,6 @@
 // ============================================================================
 // SecureWithSiva — Futuristic Cybersecurity Portfolio Styling
+// Responsive across PC (>=992px), Tablet (768px-991px), and Mobile (<=767px)
 // ============================================================================
 
 :root {
@@ -10,12 +11,18 @@
   --cyber-glow: rgba(34, 211, 238, 0.28);
 }
 
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 // Keep page content layered cleanly above the interactive canvas backdrop
 #cyber-mesh-canvas {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   z-index: 0;
   pointer-events: none;
   opacity: 0.72;
@@ -51,7 +58,7 @@
 }
 
 body.dark .navbar {
-  background: rgba(6, 11, 22, 0.82) !important;
+  background: rgba(6, 11, 22, 0.86) !important;
   box-shadow: 0 8px 30px rgba(2, 6, 23, 0.55);
 }
 
@@ -111,6 +118,10 @@ body:not(.dark) .home-section {
   letter-spacing: -0.02em;
 }
 
+.section-heading h1 {
+  font-size: clamp(1.75rem, 2.5vw + 0.8rem, 2.4rem);
+}
+
 body.dark .section-heading h1 {
   background: linear-gradient(120deg, #f8fafc 20%, #22d3ee 85%, #10b981 100%);
   -webkit-background-clip: text;
@@ -120,7 +131,7 @@ body.dark .section-heading h1 {
 
 // About / Hero Profile Section
 #about {
-  padding-top: 4.25rem;
+  padding-top: 4rem;
   padding-bottom: 3.5rem;
 }
 
@@ -147,6 +158,7 @@ body.dark .section-heading h1 {
 .portrait-title h2 {
   font-weight: 700;
   letter-spacing: -0.025em;
+  font-size: clamp(1.45rem, 2vw + 0.75rem, 1.85rem);
 }
 
 .portrait-title h3 {
@@ -157,12 +169,24 @@ body.dark .portrait-title h3:first-of-type {
   color: #22d3ee !important;
 }
 
+.network-icon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-left: 0;
+}
+
+.network-icon li {
+  margin: 0 !important;
+}
+
 .network-icon li a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   border: 1px solid rgba(56, 189, 248, 0.25);
   background: rgba(15, 23, 42, 0.55);
@@ -193,7 +217,7 @@ body.dark .media.stream-item {
 
 body:not(.dark) .card,
 body:not(.dark) .media.stream-item {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(2, 132, 199, 0.16);
   border-radius: 16px;
@@ -204,6 +228,49 @@ body:not(.dark) .media.stream-item {
 .media.stream-item {
   padding: 1.25rem;
   margin-bottom: 1.15rem;
+}
+
+.media.stream-item.view-compact {
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.media.stream-item.view-compact .ml-3 {
+  margin-left: 0 !important;
+  flex-shrink: 0;
+}
+
+.media.stream-item.view-compact .ml-3 img {
+  width: 190px;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  object-fit: cover;
+}
+
+// Fix inline 540px width in Hugo Blox showcase project cards
+.view-showcase {
+  padding: 1.35rem;
+  border-radius: 18px;
+}
+
+body.dark .view-showcase {
+  background: rgba(12, 21, 39, 0.62);
+  border: 1px solid rgba(56, 189, 248, 0.16);
+}
+
+body:not(.dark) .view-showcase {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(2, 132, 199, 0.14);
+}
+
+.view-showcase img {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.35);
 }
 
 .card.cyber-tilt,
@@ -302,9 +369,17 @@ body:not(.dark) .skills-wrapper {
 }
 
 // Portfolio Filter Toolbar & Buttons
+.btn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .btn-toolbar .btn {
   border-radius: 999px;
-  margin: 0.2rem;
+  margin: 0 !important;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
   border: 1px solid rgba(56, 189, 248, 0.3);
   transition: all 0.2s ease;
 
@@ -319,10 +394,18 @@ body:not(.dark) .skills-wrapper {
 }
 
 // Tag Cloud Pills
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
 .tag-cloud a {
-  display: inline-block;
-  margin: 0.25rem;
-  padding: 0.25rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0.25rem 0.85rem;
   border-radius: 999px;
   border: 1px solid rgba(56, 189, 248, 0.25);
   background: rgba(15, 23, 42, 0.45);
@@ -339,17 +422,40 @@ body:not(.dark) .tag-cloud a {
   background: rgba(255, 255, 255, 0.8);
 }
 
-// Article Featured Images & Code Blocks
+// Article Featured Images, Tables & Code Blocks
+.article-container {
+  max-width: 840px;
+}
+
 .article-container img,
 .featured-image-wrapper img {
+  max-width: 100%;
+  height: auto;
   border-radius: 14px;
   border: 1px solid rgba(56, 189, 248, 0.22);
   box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
 }
 
+.article-container table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border-radius: 12px;
   border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+// Contact list spacing for comfortable tap targets
+.ul-contact li,
+.fa-ul li {
+  margin-bottom: 0.65rem;
+  word-break: break-word;
 }
 
 // Scroll-Reveal Motion
@@ -363,6 +469,174 @@ pre {
 .cyber-reveal.cyber-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+// ============================================================================
+// Breakpoint 1: PC / Desktop (>= 992px)
+// ============================================================================
+@media (min-width: 992px) {
+  .home-section > .container {
+    max-width: 1160px;
+  }
+
+  .home-section {
+    padding: 5rem 0;
+  }
+
+  #about #profile {
+    position: sticky;
+    top: 5.25rem;
+  }
+}
+
+// ============================================================================
+// Breakpoint 2: Tablet & Collapsed Navbar (<= 991.98px)
+// ============================================================================
+@media (max-width: 991.98px) {
+  .home-section {
+    padding: 3.5rem 0;
+  }
+
+  .navbar-collapse {
+    margin-top: 0.65rem;
+    padding: 0.75rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+  }
+
+  body.dark .navbar-collapse {
+    background: rgba(6, 11, 22, 0.96);
+    box-shadow: 0 16px 36px rgba(2, 6, 23, 0.72);
+  }
+
+  body:not(.dark) .navbar-collapse {
+    background: rgba(248, 250, 252, 0.98);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.12);
+  }
+
+  .navbar-nav .nav-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+
+    &::after {
+      left: 0.75rem;
+      right: auto;
+      width: 28px;
+      bottom: 0.35rem;
+    }
+  }
+
+  #about {
+    padding-top: 2.75rem;
+    padding-bottom: 2.75rem;
+  }
+
+  #profile {
+    margin-bottom: 1.75rem;
+  }
+
+  #profile .avatar {
+    width: 210px !important;
+    height: 210px !important;
+  }
+
+  .section-heading {
+    margin-bottom: 1.5rem;
+  }
+
+  .media.stream-item.view-compact .ml-3 img {
+    width: 160px;
+  }
+
+  .view-showcase .row {
+    row-gap: 1.25rem;
+  }
+}
+
+// ============================================================================
+// Breakpoint 3: Mobile View (<= 767.98px)
+// ============================================================================
+@media (max-width: 767.98px) {
+  .home-section {
+    padding: 2.75rem 0;
+  }
+
+  #about {
+    padding-top: 2rem;
+    padding-bottom: 2.25rem;
+  }
+
+  #profile .avatar {
+    width: 170px !important;
+    height: 170px !important;
+  }
+
+  // Override inline text-align: justify on narrow screens to prevent word-spacing rivers
+  .article-style p,
+  .article-style li,
+  #about p,
+  .card-text p {
+    text-align: left !important;
+  }
+
+  .card-body {
+    padding: 1.15rem;
+  }
+
+  .view-showcase {
+    padding: 1rem;
+    margin-bottom: 1.75rem !important;
+  }
+
+  .view-showcase .article-title {
+    margin-top: 0.5rem !important;
+  }
+
+  .btn-toolbar {
+    justify-content: center;
+  }
+
+  #cyber-mesh-canvas {
+    opacity: 0.5;
+  }
+}
+
+// ============================================================================
+// Breakpoint 4: Small Mobile (<= 575.98px)
+// ============================================================================
+@media (max-width: 575.98px) {
+  .media.stream-item.view-compact {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.9rem;
+    padding: 1rem;
+  }
+
+  .media.stream-item.view-compact .ml-3 {
+    width: 100%;
+  }
+
+  .media.stream-item.view-compact .ml-3 img {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto !important;
+  }
+
+  .experience .d-flex.align-content-start {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .experience .d-flex.align-content-start img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .skills-content {
+    margin-bottom: 0.85rem;
+  }
 }
 
 // Respect user reduced-motion accessibility preference

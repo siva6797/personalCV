@@ -1,0 +1,40 @@
+# Theme metadata
+name = "Cyber Sentinel"
+
+[light]
+  # Primary
+  primary = "#0284c7"
+
+  # Menu
+  menu_primary = "rgba(248, 250, 252, 0.88)"
+  menu_text = "#1e293b"
+  menu_text_active = "#0284c7"
+  menu_title = "#0f172a"
+
+  # Home sections
+  background = "#f8fafc"
+  home_section_odd = "#f8fafc"
+  home_section_even = "#f1f5f9"
+
+  # Links
+  link = "#0284c7"
+  link_hover = "#0369a1"
+
+[dark]
+  # Primary
+  primary = "#22d3ee"
+
+  # Menu
+  menu_primary = "rgba(6, 11, 22, 0.85)"
+  menu_text = "#cbd5e1"
+  menu_text_active = "#22d3ee"
+  menu_title = "#f8fafc"
+
+  # Backgrounds
+  background = "#060b16"
+  home_section_odd = "#060b16"
+  home_section_even = "#091224"
+
+  # Links
+  link = "#38bdf8"
+  link_hover = "#67e8f9"

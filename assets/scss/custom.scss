@@ -1,0 +1,385 @@
+// ============================================================================
+// SecureWithSiva — Futuristic Cybersecurity Portfolio Styling
+// ============================================================================
+
+:root {
+  --cyber-cyan: #22d3ee;
+  --cyber-emerald: #10b981;
+  --cyber-indigo: #6366f1;
+  --cyber-border: rgba(56, 189, 248, 0.22);
+  --cyber-glow: rgba(34, 211, 238, 0.28);
+}
+
+// Keep page content layered cleanly above the interactive canvas backdrop
+#cyber-mesh-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.page-header,
+.page-body,
+.page-footer {
+  position: relative;
+  z-index: 1;
+}
+
+// Top scroll progress bar
+.cyber-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  z-index: 1090;
+  background: linear-gradient(90deg, #22d3ee, #10b981, #6366f1);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.65);
+  transition: width 0.08s linear;
+  pointer-events: none;
+}
+
+// Glassmorphic Navbar
+.navbar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+body.dark .navbar {
+  background: rgba(6, 11, 22, 0.82) !important;
+  box-shadow: 0 8px 30px rgba(2, 6, 23, 0.55);
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.navbar-nav .nav-link {
+  position: relative;
+  font-weight: 500;
+  transition: color 0.2s ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.25rem;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #10b981);
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.25s ease;
+  }
+
+  &:hover::after,
+  &.active::after {
+    transform: scaleX(1);
+  }
+}
+
+// Home Sections: subtle translucent surface so movable canvas shines through
+body.dark .home-section {
+  background-color: transparent !important;
+  position: relative;
+}
+
+body.dark .home-section:nth-of-type(even) {
+  background: linear-gradient(
+    180deg,
+    rgba(9, 18, 36, 0.52) 0%,
+    rgba(6, 11, 22, 0.66) 100%
+  ) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.08);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.08);
+}
+
+body:not(.dark) .home-section {
+  background-color: transparent !important;
+}
+
+// Section Headings
+.section-heading h1,
+.section-heading p {
+  letter-spacing: -0.02em;
+}
+
+body.dark .section-heading h1 {
+  background: linear-gradient(120deg, #f8fafc 20%, #22d3ee 85%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+// About / Hero Profile Section
+#about {
+  padding-top: 4.25rem;
+  padding-bottom: 3.5rem;
+}
+
+#profile {
+  position: relative;
+}
+
+#profile .avatar {
+  padding: 4px;
+  background: linear-gradient(135deg, #22d3ee, #10b981, #6366f1);
+  box-shadow:
+    0 0 28px rgba(34, 211, 238, 0.32),
+    0 0 60px rgba(99, 102, 241, 0.16);
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+
+  &:hover {
+    transform: scale(1.04) translateY(-3px);
+    box-shadow:
+      0 0 38px rgba(34, 211, 238, 0.5),
+      0 0 75px rgba(16, 185, 129, 0.22);
+  }
+}
+
+.portrait-title h2 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.portrait-title h3 {
+  font-weight: 500;
+}
+
+body.dark .portrait-title h3:first-of-type {
+  color: #22d3ee !important;
+}
+
+.network-icon li a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(15, 23, 42, 0.55);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px) scale(1.08);
+    border-color: #22d3ee;
+    box-shadow: 0 8px 20px rgba(34, 211, 238, 0.28);
+  }
+}
+
+body:not(.dark) .network-icon li a {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+// Glassmorphism Cards (Experience, Accomplishments, Projects, Stream)
+body.dark .card,
+body.dark .media.stream-item {
+  background: rgba(12, 21, 39, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+body:not(.dark) .card,
+body:not(.dark) .media.stream-item {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(2, 132, 199, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.media.stream-item {
+  padding: 1.25rem;
+  margin-bottom: 1.15rem;
+}
+
+.card.cyber-tilt,
+.media.stream-item.cyber-tilt {
+  will-change: transform;
+  transform-style: preserve-3d;
+}
+
+body.dark .card:hover,
+body.dark .media.stream-item:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow:
+    0 16px 38px rgba(2, 6, 23, 0.65),
+    0 0 24px rgba(34, 211, 238, 0.16);
+}
+
+body:not(.dark) .card:hover,
+body:not(.dark) .media.stream-item:hover {
+  border-color: rgba(2, 132, 199, 0.5);
+  box-shadow: 0 16px 34px rgba(2, 132, 199, 0.14);
+}
+
+// Experience Timeline Glow
+.experience .border-right {
+  border-right: 2px solid rgba(34, 211, 238, 0.35) !important;
+}
+
+.experience .badge.border {
+  border: 2px solid #22d3ee !important;
+  background-color: #0b1222;
+}
+
+.experience .badge.exp-fill {
+  background: linear-gradient(135deg, #22d3ee, #10b981) !important;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
+  animation: cyber-pulse 2.2s infinite ease-in-out;
+}
+
+@keyframes cyber-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(34, 211, 238, 0);
+  }
+}
+
+// Animated Skill Progress Bars
+.skills-content {
+  margin-bottom: 1rem;
+}
+
+.skills-wrapper {
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  overflow: hidden;
+  padding: 2px;
+}
+
+body:not(.dark) .skills-wrapper {
+  background: rgba(226, 232, 240, 0.75);
+}
+
+.skills-percent {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #22d3ee, #10b981) !important;
+  position: relative;
+  overflow: hidden;
+  transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent
+    );
+    animation: cyber-shimmer 2.8s infinite;
+  }
+}
+
+@keyframes cyber-shimmer {
+  0% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+// Portfolio Filter Toolbar & Buttons
+.btn-toolbar .btn {
+  border-radius: 999px;
+  margin: 0.2rem;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  transition: all 0.2s ease;
+
+  &.active,
+  &:hover {
+    background: linear-gradient(135deg, #0ea5e9, #10b981) !important;
+    border-color: transparent !important;
+    color: #06101c !important;
+    font-weight: 600;
+    box-shadow: 0 4px 16px rgba(34, 211, 238, 0.35);
+  }
+}
+
+// Tag Cloud Pills
+.tag-cloud a {
+  display: inline-block;
+  margin: 0.25rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(15, 23, 42, 0.45);
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #22d3ee;
+    background: rgba(34, 211, 238, 0.14);
+  }
+}
+
+body:not(.dark) .tag-cloud a {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+// Article Featured Images & Code Blocks
+.article-container img,
+.featured-image-wrapper img {
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+pre {
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+// Scroll-Reveal Motion
+.cyber-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cyber-reveal.cyber-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+// Respect user reduced-motion accessibility preference
+@media (prefers-reduced-motion: reduce) {
+  #cyber-mesh-canvas,
+  .cyber-scroll-progress {
+    display: none;
+  }
+
+  .cyber-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .skills-percent::after,
+  .experience .badge.exp-fill {
+    animation: none;
+  }
+}

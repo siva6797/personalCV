@@ -1,0 +1,11 @@
+# Font style metadata
+name = "Cyber Modern"
+
+# Google Fonts v2
+google_fonts = "family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+
+# Font families
+heading_font = "Space Grotesk"
+body_font = "Inter"
+nav_font = "Space Grotesk"
+mono_font = "JetBrains Mono"

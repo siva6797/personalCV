@@ -54,6 +54,37 @@ FALLBACK_TOPICS = [
 ]
 
 
+class DiagramStep(BaseModel):
+    """Single step in the visual threat-vs-defense explanation diagram."""
+
+    step_title: str = Field(
+        description="Short 2-4 word step label (max 30 chars), e.g., 'Crafted Request Path'."
+    )
+    step_detail: str = Field(
+        description="Concise 1-sentence explanation of this step (max 70 chars)."
+    )
+
+
+class VisualDiagram(BaseModel):
+    """Structured attack-vs-defense visual explanation tailored to the post topic."""
+
+    affected_layer: str = Field(
+        description="Short category/layer label (2-3 words), e.g., 'CI/CD Build Pipeline'."
+    )
+    diagram_title: str = Field(
+        description="Clear 5-9 word title explaining what the diagram illustrates."
+    )
+    theme_accent: str = Field(
+        description="One of: crimson, amber, cyan, violet, emerald."
+    )
+    attack_steps: List[DiagramStep] = Field(
+        description="Exactly 3 sequential steps showing how the vulnerability or threat works."
+    )
+    defense_steps: List[DiagramStep] = Field(
+        description="Exactly 3 sequential steps showing how to prevent, detect, or fix it."
+    )
+
+
 class GeneratedPost(BaseModel):
     """Structured blog post returned by Gemini."""
 
@@ -73,9 +104,13 @@ class GeneratedPost(BaseModel):
     )
     image_prompt: str = Field(
         description=(
-            "Detailed visual prompt for a clean 16:9 cybersecurity editorial illustration "
-            "with no embedded text, no logos, and no watermarks."
+            "Detailed visual prompt for a topic-specific 16:9 technical visual explanation illustration "
+            "showing the concrete architecture/components of this exact threat and defense, "
+            "with no embedded text, no letters, no logos, and no watermarks."
         )
+    )
+    visual_diagram: VisualDiagram = Field(
+        description="Topic-specific 3-step attack vs. 3-step defense visual breakdown."
     )
     body_markdown: str = Field(
         description=(
@@ -255,7 +290,9 @@ WRITING & FORMAT REQUIREMENTS:
      **Note:** This article is for educational and defensive cybersecurity awareness purposes only. Stay updated at [SecureWithSiva](https://securewithsiva.website/).
      {{{{% /callout %}}}}
      ```
-7. **Image Prompt**: Describe a clean, modern, high-contrast 16:9 cybersecurity editorial illustration for the chosen topic—zero text, zero letters, zero logos.
+7. **Topic-Specific Visual Explanation (`image_prompt` + `visual_diagram`)**:
+   - `image_prompt`: Describe a concrete, visually distinct 16:9 editorial technical illustration that **visually explains this exact topic** to the viewer (e.g., show the actual system flow—browser/bundler pipeline, hardware wallet & signing ledger, CI/CD server & build agents, or IIS web server & firewall shield—with clear visual storytelling, distinct colors, and zero embedded text/letters/logos).
+   - `visual_diagram`: Provide an accurate, topic-specific 3-step `attack_steps` flow and 3-step `defense_steps` flow tailored strictly to this article's exact flaw and fix, plus a matching `theme_accent` (`crimson`, `amber`, `cyan`, `violet`, or `emerald`).
 """
 
 
@@ -265,6 +302,9 @@ DEFAULT_TEXT_MODELS = [
     "gemini-3.6-flash",
 ]
 DEFAULT_IMAGE_MODELS = [
+    "gemini-3.1-flash-image",
+    "gemini-nano-banana-3",
+    "gemini-2.5-flash-image",
     "gemini-3.1-flash-lite-image",
     "gemini-nano-banana-2.1",
     "gemini-3-pro-image",
@@ -384,21 +424,56 @@ def generate_post_content(
     raise RuntimeError("No Gemini text models succeeded.")
 
 
+def _discover_image_models(client: genai.Client) -> list[str]:
+    """Query the API for available Gemini/Imagen image-generation models."""
+    discovered: list[str] = []
+    try:
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "")
+            lower = name.lower()
+            if any(tok in lower for tok in ("image", "nano-banana", "imagen")):
+                discovered.append(name)
+    except Exception as exc:
+        print(f"[warn] Image model discovery failed: {exc}", file=sys.stderr)
+    return discovered[:6]
+
+
 def generate_ai_cover(
     client: genai.Client,
     image_model: str,
     image_prompt: str,
     output_path: Path,
 ) -> bool:
-    """Generate a 1200x630 cover image with Gemini and save as PNG."""
+    """Generate a 1200x630 topic-specific cover illustration with Gemini and save as PNG."""
     full_prompt = (
-        f"{image_prompt}. Wide 16:9 editorial tech illustration, deep navy and cyan "
-        "cybersecurity palette, crisp lighting, minimal composition, strictly no text, "
-        "no words, no letters, no watermarks."
+        f"{image_prompt}. Wide 16:9 visual explanation illustration for a cybersecurity blog, "
+        "clear architectural storytelling showing components and protection, crisp lighting, "
+        "strictly no text, no words, no letters, no numbers, no watermarks."
     )
-    for model_name in _unique_models(image_model, DEFAULT_IMAGE_MODELS):
+    candidates = _unique_models(
+        image_model, DEFAULT_IMAGE_MODELS + _discover_image_models(client)
+    )
+    for model_name in candidates:
         try:
             print(f"[info] Trying cover image generation with {model_name}...")
+            if model_name.lower().startswith("imagen"):
+                img_resp = client.models.generate_images(
+                    model=model_name,
+                    prompt=full_prompt,
+                    config=types.GenerateImagesConfig(
+                        number_of_images=1,
+                        aspect_ratio="16:9",
+                    ),
+                )
+                for gen_img in getattr(img_resp, "generated_images", None) or []:
+                    raw_bytes = getattr(getattr(gen_img, "image", None), "image_bytes", None)
+                    if raw_bytes:
+                        img = Image.open(BytesIO(raw_bytes)).convert("RGB")
+                        img = img.resize((1200, 630), Image.Resampling.LANCZOS)
+                        img.save(output_path, format="PNG", optimize=True)
+                        return True
+                continue
+
             response = client.models.generate_content(
                 model=model_name,
                 contents=full_prompt,
@@ -445,63 +520,213 @@ def _load_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def generate_fallback_cover(
-    title: str,
-    subtitle: str,
+VISUAL_THEMES = {
+    "crimson": {
+        "bg_top": (18, 12, 24),
+        "bg_bot": (11, 16, 30),
+        "grid": (38, 24, 48),
+        "accent": (244, 63, 94),
+        "pill_bg": (136, 19, 55),
+        "pill_fg": (255, 228, 230),
+    },
+    "amber": {
+        "bg_top": (20, 17, 14),
+        "bg_bot": (12, 17, 28),
+        "grid": (44, 36, 26),
+        "accent": (245, 158, 11),
+        "pill_bg": (146, 64, 14),
+        "pill_fg": (254, 243, 199),
+    },
+    "cyan": {
+        "bg_top": (10, 19, 32),
+        "bg_bot": (12, 26, 44),
+        "grid": (22, 46, 72),
+        "accent": (6, 182, 212),
+        "pill_bg": (14, 116, 144),
+        "pill_fg": (224, 242, 254),
+    },
+    "violet": {
+        "bg_top": (17, 13, 32),
+        "bg_bot": (12, 18, 34),
+        "grid": (38, 30, 66),
+        "accent": (168, 85, 247),
+        "pill_bg": (107, 33, 168),
+        "pill_fg": (243, 232, 255),
+    },
+    "emerald": {
+        "bg_top": (9, 22, 22),
+        "bg_bot": (11, 18, 32),
+        "grid": (20, 52, 50),
+        "accent": (16, 185, 129),
+        "pill_bg": (6, 95, 70),
+        "pill_fg": (209, 250, 229),
+    },
+}
+
+
+def _draw_down_arrow(
+    draw: ImageDraw.ImageDraw, cx: int, y1: int, y2: int, color: tuple[int, int, int]
+) -> None:
+    """Draw a crisp vertical connector arrow between diagram step cards."""
+    draw.line([(cx, y1), (cx, y2 - 6)], fill=color, width=3)
+    draw.polygon([(cx - 6, y2 - 8), (cx + 6, y2 - 8), (cx, y2)], fill=color)
+
+
+def generate_visual_explainer_cover(
+    diagram: VisualDiagram,
     tags: list[str],
     output_path: Path,
 ) -> None:
-    """Render a clean 1200x630 cybersecurity cover banner using Pillow."""
+    """Render a topic-specific 1200x630 Attack vs. Defense visual explainer PNG."""
     width, height = 1200, 630
-    img = Image.new("RGB", (width, height), "#0b1220")
+    theme = VISUAL_THEMES.get(diagram.theme_accent.lower().strip(), VISUAL_THEMES["cyan"])
+    img = Image.new("RGB", (width, height), theme["bg_top"])
     draw = ImageDraw.Draw(img)
 
-    # Subtle gradient-like horizontal bands and cyber grid lines
-    for y in range(0, height, 6):
-        blend = int(18 + (y / height) * 14)
-        draw.line([(0, y), (width, y)], fill=(11, blend, 34), width=6)
+    # Smooth vertical gradient + subtle technical grid
+    for y in range(0, height, 4):
+        ratio = y / height
+        r = int(theme["bg_top"][0] * (1 - ratio) + theme["bg_bot"][0] * ratio)
+        g = int(theme["bg_top"][1] * (1 - ratio) + theme["bg_bot"][1] * ratio)
+        b = int(theme["bg_top"][2] * (1 - ratio) + theme["bg_bot"][2] * ratio)
+        draw.line([(0, y), (width, y)], fill=(r, g, b), width=4)
 
     for x in range(0, width, 60):
-        draw.line([(x, 0), (x, height)], fill=(20, 42, 68), width=1)
+        draw.line([(x, 0), (x, height)], fill=theme["grid"], width=1)
     for y in range(0, height, 60):
-        draw.line([(0, y), (width, y)], fill=(20, 42, 68), width=1)
+        draw.line([(0, y), (width, y)], fill=theme["grid"], width=1)
 
-    # Decorative glowing circuit accents on the right
-    draw.ellipse((860, -80, 1280, 340), outline=(14, 165, 233), width=3)
-    draw.ellipse((920, -20, 1220, 280), outline=(34, 211, 238), width=2)
-    draw.ellipse((980, 40, 1160, 220), outline=(56, 189, 248), width=2)
+    font_pill = _load_font(17, bold=True)
+    font_title = _load_font(31, bold=True)
+    font_col_hdr = _load_font(18, bold=True)
+    font_step_num = _load_font(18, bold=True)
+    font_step_title = _load_font(20, bold=True)
+    font_step_desc = _load_font(16, bold=False)
+    font_footer = _load_font(17, bold=True)
 
-    # Left accent bar
-    draw.rectangle((64, 72, 74, 558), fill=(34, 211, 238))
+    # Top accent bar + layer pill + diagram title
+    draw.rectangle((0, 0, width, 6), fill=theme["accent"])
+    pill_label = (diagram.affected_layer or "WEB SECURITY").upper()[:28]
+    pill_w = max(180, len(pill_label) * 11 + 32)
+    draw.rounded_rectangle((48, 24, 48 + pill_w, 56), radius=6, fill=theme["pill_bg"])
+    draw.text((64, 30), pill_label, font=font_pill, fill=theme["pill_fg"])
 
-    font_badge = _load_font(22, bold=True)
-    font_title = _load_font(48, bold=True)
-    font_sub = _load_font(26, bold=False)
-    font_footer = _load_font(22, bold=True)
+    title_lines = textwrap.wrap(diagram.diagram_title, width=62)[:2]
+    ty = 66 if len(title_lines) == 1 else 62
+    for line in title_lines:
+        draw.text((48, ty), line, font=font_title, fill=(248, 250, 252))
+        ty += 34
 
-    badge_text = f"DAILY CYBERSECURITY BRIEF  |  {(tags[0] if tags else 'CyberSecurity').upper()}"
-    draw.rounded_rectangle((102, 74, 650, 118), radius=8, fill=(14, 116, 144))
-    draw.text((120, 84), badge_text[:44], font=font_badge, fill=(224, 242, 254))
+    # Two side-by-side panels: Threat Flow (Left) vs Defense Flow (Right)
+    panels = [
+        {
+            "x1": 48,
+            "x2": 574,
+            "header": "HOW THE THREAT WORKS",
+            "hdr_bg": (127, 29, 29),
+            "hdr_fg": (254, 226, 226),
+            "panel_bg": (22, 18, 34),
+            "panel_border": (153, 27, 27),
+            "card_bg": (31, 24, 46),
+            "badge_bg": (239, 68, 68),
+            "arrow": (248, 113, 113),
+            "steps": diagram.attack_steps[:3],
+        },
+        {
+            "x1": 626,
+            "x2": 1152,
+            "header": "HOW TO DEFEND & MITIGATE",
+            "hdr_bg": (6, 95, 70),
+            "hdr_fg": (209, 250, 229),
+            "panel_bg": (15, 27, 40),
+            "panel_border": (15, 118, 110),
+            "card_bg": (20, 38, 56),
+            "badge_bg": (16, 185, 129),
+            "arrow": (52, 211, 153),
+            "steps": diagram.defense_steps[:3],
+        },
+    ]
 
-    wrapped_title = textwrap.wrap(title, width=34)[:3]
-    y_cursor = 155
-    for line in wrapped_title:
-        draw.text((102, y_cursor), line, font=font_title, fill=(248, 250, 252))
-        y_cursor += 64
+    # Center shield/VS bridge
+    draw.line([(600, 156), (600, 540)], fill=(51, 65, 85), width=2)
+    draw.ellipse((582, 330, 618, 366), fill=(15, 23, 42), outline=theme["accent"], width=2)
+    draw.text((600, 348), "VS", font=font_pill, fill=theme["accent"], anchor="mm")
 
-    wrapped_sub = textwrap.wrap(subtitle, width=62)[:2]
-    y_cursor += 20
-    for line in wrapped_sub:
-        draw.text((102, y_cursor), line, font=font_sub, fill=(148, 163, 184))
-        y_cursor += 38
+    for panel in panels:
+        x1, x2 = panel["x1"], panel["x2"]
+        draw.rounded_rectangle(
+            (x1, 140, x2, 556),
+            radius=12,
+            fill=panel["panel_bg"],
+            outline=panel["panel_border"],
+            width=2,
+        )
+        draw.rounded_rectangle(
+            (x1 + 16, 154, x2 - 16, 188),
+            radius=6,
+            fill=panel["hdr_bg"],
+        )
+        draw.text((x1 + 30, 161), panel["header"], font=font_col_hdr, fill=panel["hdr_fg"])
 
-    draw.line([(102, 505), (1120, 505)], fill=(30, 58, 95), width=2)
+        step_y_positions = [202, 320, 438]
+        card_h = 94
+        cx = (x1 + x2) // 2
+        for idx, step in enumerate(panel["steps"]):
+            sy = step_y_positions[idx]
+            draw.rounded_rectangle(
+                (x1 + 18, sy, x2 - 18, sy + card_h),
+                radius=8,
+                fill=panel["card_bg"],
+                outline=(51, 65, 85),
+                width=1,
+            )
+            # Step number circle
+            draw.ellipse(
+                (x1 + 32, sy + 14, x1 + 64, sy + 46),
+                fill=panel["badge_bg"],
+            )
+            draw.text(
+                (x1 + 48, sy + 30),
+                str(idx + 1),
+                font=font_step_num,
+                fill=(255, 255, 255),
+                anchor="mm",
+            )
+            draw.text(
+                (x1 + 78, sy + 14),
+                step.step_title[:32],
+                font=font_step_title,
+                fill=(248, 250, 252),
+            )
+            detail_lines = textwrap.wrap(step.step_detail, width=44)[:2]
+            dy = sy + 44
+            for dline in detail_lines:
+                draw.text((x1 + 78, dy), dline, font=font_step_desc, fill=(203, 213, 225))
+                dy += 20
+
+            if idx < len(panel["steps"]) - 1:
+                _draw_down_arrow(
+                    draw, cx, sy + card_h + 2, step_y_positions[idx + 1] - 2, panel["arrow"]
+                )
+
+    # Bottom branding & topic tags (fit whole tags cleanly without mid-tag truncation)
+    draw.line([(48, 572), (1152, 572)], fill=(30, 41, 59), width=2)
     draw.text(
-        (102, 524),
-        "securewithsiva.website  •  Web Security & Threat Insights",
+        (48, 586),
+        "securewithsiva.website",
         font=font_footer,
-        fill=(56, 189, 248),
+        fill=theme["accent"],
     )
+    fitted_tags: list[str] = []
+    for t in tags or ["CyberSecurity"]:
+        candidate = f"#{t}"
+        joined = "  •  ".join([*fitted_tags, candidate])
+        if len(joined) <= 48 or not fitted_tags:
+            fitted_tags.append(candidate)
+        else:
+            break
+    tag_text = "  •  ".join(fitted_tags)
+    draw.text((1152, 596), tag_text, font=font_footer, fill=(148, 163, 184), anchor="rm")
 
     img.save(output_path, format="PNG", optimize=True)
 
@@ -611,13 +836,27 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as tmp:
             banner_path = Path(tmp) / "featured.png"
             sample_title = candidates[0]["title"] if candidates else FALLBACK_TOPICS[0]
-            generate_fallback_cover(
-                title=sample_title,
-                subtitle="Real-world impact, practical code walkthrough, and defense checklist.",
+            sample_diagram = VisualDiagram(
+                affected_layer="Web Application",
+                diagram_title=sample_title[:68],
+                theme_accent="cyan",
+                attack_steps=[
+                    DiagramStep(step_title="Untrusted Input", step_detail="Attacker crafts malicious request path or payload."),
+                    DiagramStep(step_title="Missing Sanitization", step_detail="Server parses input without strict allowlist."),
+                    DiagramStep(step_title="Unauthorized Execution", step_detail="Payload compromises app state or data."),
+                ],
+                defense_steps=[
+                    DiagramStep(step_title="Strict Allowlisting", step_detail="Reject unexpected syntax at edge and router."),
+                    DiagramStep(step_title="Patch & Isolate", step_detail="Update dependencies and enforce least privilege."),
+                    DiagramStep(step_title="Monitor & Alert", step_detail="Detect anomalous outbound or process behavior."),
+                ],
+            )
+            generate_visual_explainer_cover(
+                diagram=sample_diagram,
                 tags=["CyberSecurity", "WebSecurity"],
                 output_path=banner_path,
             )
-            print(f"[ok] Local test succeeded. Banner size={banner_path.stat().st_size} bytes")
+            print(f"[ok] Local test succeeded. Visual diagram size={banner_path.stat().st_size} bytes")
         return 0
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -626,7 +865,7 @@ def main() -> int:
         return 1
 
     text_model = os.environ.get("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite").strip()
-    image_model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-lite-image").strip()
+    image_model = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image").strip()
 
     client = genai.Client(api_key=api_key)
     prompt = build_prompt(
@@ -655,10 +894,9 @@ def main() -> int:
         output_path=cover_path,
     )
     if not ai_image_used:
-        print("[info] Using Pillow cyber-banner fallback for featured.png...")
-        generate_fallback_cover(
-            title=post.title,
-            subtitle=post.subtitle,
+        print("[info] Rendering topic-specific visual explainer diagram for featured.png...")
+        generate_visual_explainer_cover(
+            diagram=post.visual_diagram,
             tags=post.tags,
             output_path=cover_path,
         )

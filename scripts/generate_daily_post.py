@@ -29,16 +29,22 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 from PIL import Image, ImageDraw, ImageFont
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 USER_AGENT = "SecureWithSiva-AutoPoster/1.0 (+https://securewithsiva.website/)"
 REQUEST_TIMEOUT = 15
 
 RSS_FEEDS = [
     ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews", 8),
-    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/", 8),
+    ("Dark Reading", "https://www.darkreading.com/rss.xml", 6),
+    (
+        "Google News Cyber",
+        "https://news.google.com/rss/search?q=cybersecurity+OR+%22data+breach%22+OR+ransomware+when:3d&hl=en-US&gl=US&ceid=US:en",
+        6,
+    ),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/", 6),
     ("Krebs on Security", "https://krebsonsecurity.com/feed/", 5),
-    ("SANS ISC Diary", "https://isc.sans.edu/rssfeed.xml", 5),
+    ("SANS ISC Diary", "https://isc.sans.edu/rssfeed.xml", 4),
 ]
 CISA_KEV_URL = (
     "https://www.cisa.gov/sites/default/files/feeds/"
@@ -54,34 +60,52 @@ FALLBACK_TOPICS = [
 ]
 
 
-class DiagramStep(BaseModel):
-    """Single step in the visual threat-vs-defense explanation diagram."""
+class DiagramNode(BaseModel):
+    """Concrete system component or actor in the topic's concept visualization."""
 
-    step_title: str = Field(
-        description="Short 2-4 word step label (max 30 chars), e.g., 'Crafted Request Path'."
+    label: str = Field(
+        description="Short component/actor name (max 22 chars), e.g., 'GitHub Actions Runner'."
     )
-    step_detail: str = Field(
-        description="Concise 1-sentence explanation of this step (max 70 chars)."
+    sublabel: str = Field(
+        description="Concise 1-line role or action (max 48 chars), e.g., 'Runs rogue workflow PR'."
+    )
+    icon: str = Field(
+        description="One of: attacker, server, cloud, key, shield, code, mobile, database, lock, globe."
+    )
+    role: str = Field(
+        description="One of: threat, target, impact, defense."
     )
 
 
 class VisualDiagram(BaseModel):
-    """Structured attack-vs-defense visual explanation tailored to the post topic."""
+    """Structured topic-specific concept visualization aligned to the article."""
 
+    diagram_layout: str = Field(
+        description=(
+            "Best visual architecture layout for this story—one of: "
+            "kill_chain, blast_radius, stack_xray, dual_reality, reverse_takeover."
+        )
+    )
     affected_layer: str = Field(
-        description="Short category/layer label (2-3 words), e.g., 'CI/CD Build Pipeline'."
+        description="Short category/layer label (2-3 words), e.g., 'Android Firmware'."
     )
     diagram_title: str = Field(
-        description="Clear 5-9 word title explaining what the diagram illustrates."
+        description="Clear 5-10 word title explaining what the visual shows."
     )
     theme_accent: str = Field(
         description="One of: crimson, amber, cyan, violet, emerald."
     )
-    attack_steps: List[DiagramStep] = Field(
-        description="Exactly 3 sequential steps showing how the vulnerability or threat works."
+    nodes: List[DiagramNode] = Field(
+        description="Exactly 4 concrete architectural nodes specific to this incident/concept."
     )
-    defense_steps: List[DiagramStep] = Field(
-        description="Exactly 3 sequential steps showing how to prevent, detect, or fix it."
+    edge_labels: List[str] = Field(
+        description="Exactly 3 short labels (2-4 words each) describing data/attack flow arrows between nodes."
+    )
+    defense_banner: str = Field(
+        description="One clear sentence (max 95 chars) summarizing how defense stops this specific attack."
+    )
+    defense_steps: List[str] = Field(
+        description="Exactly 3 short actionable mitigation steps (max 36 chars each)."
     )
 
 
@@ -239,11 +263,11 @@ def build_prompt(
         )
     else:
         topic_section = (
-            "Choose the SINGLE most timely, high-impact trending cybersecurity issue affecting "
-            "the World Wide Web (e.g., web applications, browsers, APIs, cloud, identity/OAuth, "
-            "supply-chain packages, DNS/TLS, ransomware, phishing, or actively exploited CVEs) "
-            "from the live candidates below. Do NOT repeat any topic already covered in the "
-            "existing posts list."
+            "Choose the SINGLE most timely, viral, high-impact cybersecurity news story affecting "
+            "the World Wide Web, developer ecosystems, everyday users, or major tech platforms "
+            "(breaches, hijacked accounts, active zero-days, supply-chain attacks, botnets, AI cyber news, "
+            "or CISA KEV alerts) from the live candidates below. Do NOT repeat any topic already covered "
+            "in the existing posts list."
         )
 
     candidate_lines = []
@@ -270,18 +294,17 @@ LIVE TRENDING CYBERSECURITY CANDIDATES:
 {candidates_block}
 
 WRITING & FORMAT REQUIREMENTS:
-1. **Tone & Audience**: Simple, warm, engaging human tone. Write like a seasoned security engineer explaining a real-world issue over coffee to curious developers, IT folks, and everyday internet users. Avoid dry corporate jargon or robotic filler.
-2. **Real-World Impact First**: Start with why this matters to real people, businesses, and everyday web users—paint a clear scenario before diving into mechanics. Never include meta-phrases like "Human Context" or "The Human Context" in headings or prose.
-3. **Comprehensive Detail**: Go deep enough to genuinely educate the reader (roughly 1,100–1,600 words), organized with clear, topic-appropriate `###` headings such as:
-   - `### Why This Matters` (or an appropriate topic-specific opening heading)
-   - `### What Is Happening Under the Hood`
+1. **Tone & Viral News Context**: Simple, warm, engaging human tone—like a security engineer breaking down today's big viral cyber story over coffee for developers and everyday internet users. Open with why everyone is talking about this incident right now and its real-world impact. Never use meta-phrases like "Human Context" or "The Human Context" in headings or prose.
+2. **Comprehensive Detail**: Go deep enough to genuinely educate the reader (roughly 1,100–1,600 words), organized with clear, topic-appropriate `###` headings such as:
+   - `### Why Everyone Is Talking About This` (or a crisp topic-specific opening heading)
+   - `### What Actually Happened Under the Hood`
    - `### Practical Walkthrough & Code Examples`
    - `### How to Protect Yourself and Your Team`
-   - `### Key Takeaways`
+   - `### Key Takeaways` (always format as 3–4 concise bullet points starting with `- `)
    - `### References`
-4. **Code Blocks**: Include 2–3 clear, accurate fenced code blocks (with language tags like `bash`, `python`, `nginx`, `yaml`, or `javascript`) showing how the issue manifests conceptually or how to detect, verify, and harden against it—followed by brief, plain-English explanations. Keep all code strictly defensive, educational, and non-weaponized (no exploit payloads).
-5. **Verified References**: In `### References`, cite only real URLs present in the candidate list above (plus `https://securewithsiva.website/`). Do not invent or guess URLs.
-6. **Hugo Compatibility**:
+3. **Code Blocks**: Include 2–3 clear, accurate fenced code blocks (with language tags like `bash`, `python`, `nginx`, `yaml`, or `javascript`) showing how the issue manifests conceptually or how to detect, verify, and harden against it—followed by brief, plain-English explanations. Keep all code strictly defensive, educational, and non-weaponized (no exploit payloads).
+4. **Verified References**: In `### References`, cite only real URLs present in the candidate list above (plus `https://securewithsiva.website/`). Do not invent or guess URLs.
+5. **Hugo Compatibility**:
    - Do NOT include YAML frontmatter in `body_markdown`.
    - Do NOT start `body_markdown` with an H1 (`# Title`), because Hugo renders the page title from frontmatter.
    - End `body_markdown` with:
@@ -290,9 +313,9 @@ WRITING & FORMAT REQUIREMENTS:
      **Note:** This article is for educational and defensive cybersecurity awareness purposes only. Stay updated at [SecureWithSiva](https://securewithsiva.website/).
      {{{{% /callout %}}}}
      ```
-7. **Topic-Specific Visual Explanation (`image_prompt` + `visual_diagram`)**:
-   - `image_prompt`: Describe a concrete, visually distinct 16:9 editorial technical illustration that **visually explains this exact topic** to the viewer (e.g., show the actual system flow—browser/bundler pipeline, hardware wallet & signing ledger, CI/CD server & build agents, or IIS web server & firewall shield—with clear visual storytelling, distinct colors, and zero embedded text/letters/logos).
-   - `visual_diagram`: Provide an accurate, topic-specific 3-step `attack_steps` flow and 3-step `defense_steps` flow tailored strictly to this article's exact flaw and fix, plus a matching `theme_accent` (`crimson`, `amber`, `cyan`, `violet`, or `emerald`).
+6. **Concept Visualization (`image_prompt` + `visual_diagram`)**:
+   - `image_prompt`: Describe a concrete, visually distinct 16:9 editorial technical illustration that **visually explains this exact incident** (showing the real actors, systems, and protection—zero embedded text/letters/logos).
+   - `visual_diagram`: Pick the best `diagram_layout` (`kill_chain`, `blast_radius`, `stack_xray`, `dual_reality`, or `reverse_takeover`) for this story, populate 4 specific `nodes` with accurate `icon` and `role`, 3 `edge_labels` describing the arrow flow, `defense_banner`, and 3 `defense_steps`. Make sure every node and arrow reflects the real architecture of THIS exact post.
 """
 
 
@@ -390,15 +413,15 @@ def generate_post_content(
                     if response.parsed is not None:
                         return response.parsed
                     return GeneratedPost.model_validate_json(response.text)
-                except genai_errors.APIError as exc:
+                except (genai_errors.APIError, ValidationError, ValueError) as exc:
                     last_exc = exc
-                    if _is_not_found_error(exc):
+                    if isinstance(exc, genai_errors.APIError) and _is_not_found_error(exc):
                         print(
                             f"[warn] Text model {model_name} unavailable ({exc}); trying fallback...",
                             file=sys.stderr,
                         )
                         break
-                    if _is_transient_api_error(exc):
+                    if isinstance(exc, (ValidationError, ValueError)) or _is_transient_api_error(exc):
                         if attempt < max_retries_per_model:
                             base_delay = retry_delays[min(attempt - 1, len(retry_delays) - 1)]
                             wait_s = base_delay + random.uniform(0.0, 3.0)
@@ -564,12 +587,293 @@ VISUAL_THEMES = {
 }
 
 
-def _draw_down_arrow(
-    draw: ImageDraw.ImageDraw, cx: int, y1: int, y2: int, color: tuple[int, int, int]
+ROLE_STYLES = {
+    "threat": {
+        "border": (239, 68, 68),
+        "card_bg": (34, 20, 36),
+        "icon_bg": (127, 29, 29),
+        "icon_fg": (254, 202, 202),
+        "tag": "THREAT",
+    },
+    "target": {
+        "border": (245, 158, 11),
+        "card_bg": (30, 26, 38),
+        "icon_bg": (120, 53, 15),
+        "icon_fg": (254, 243, 199),
+        "tag": "TARGET",
+    },
+    "impact": {
+        "border": (244, 63, 94),
+        "card_bg": (36, 18, 34),
+        "icon_bg": (136, 19, 55),
+        "icon_fg": (255, 228, 230),
+        "tag": "IMPACT",
+    },
+    "defense": {
+        "border": (16, 185, 129),
+        "card_bg": (15, 34, 44),
+        "icon_bg": (6, 95, 70),
+        "icon_fg": (167, 243, 208),
+        "tag": "DEFENSE",
+    },
+}
+
+LAYOUT_LABELS = {
+    "kill_chain": "ATTACK CHAIN EXPLAINER",
+    "blast_radius": "BLAST RADIUS ARCHITECTURE",
+    "stack_xray": "SYSTEM STACK X-RAY",
+    "dual_reality": "VULNERABLE VS HARDENED",
+    "reverse_takeover": "COMMAND LOOP VISUALIZATION",
+}
+
+
+def _draw_icon(
+    draw: ImageDraw.ImageDraw, icon_name: str, cx: int, cy: int, color: tuple[int, int, int]
 ) -> None:
-    """Draw a crisp vertical connector arrow between diagram step cards."""
-    draw.line([(cx, y1), (cx, y2 - 6)], fill=color, width=3)
-    draw.polygon([(cx - 6, y2 - 8), (cx + 6, y2 - 8), (cx, y2)], fill=color)
+    """Draw a crisp geometric vector icon centered at (cx, cy) within ~26x26."""
+    kind = (icon_name or "server").lower().strip()
+    if kind == "shield":
+        pts = [(cx, cy - 12), (cx + 10, cy - 8), (cx + 9, cy + 2), (cx, cy + 12), (cx - 9, cy + 2), (cx - 10, cy - 8)]
+        draw.polygon(pts, outline=color, width=2)
+        draw.line([(cx - 4, cy), (cx - 1, cy + 4), (cx + 5, cy - 4)], fill=color, width=2)
+    elif kind == "key":
+        draw.ellipse((cx - 11, cy - 6, cx - 1, cy + 4), outline=color, width=2)
+        draw.line([(cx - 1, cy - 1), (cx + 11, cy - 1)], fill=color, width=2)
+        draw.line([(cx + 6, cy - 1), (cx + 6, cy + 5)], fill=color, width=2)
+        draw.line([(cx + 10, cy - 1), (cx + 10, cy + 4)], fill=color, width=2)
+    elif kind == "lock":
+        draw.arc((cx - 6, cy - 12, cx + 6, cy + 1), start=180, end=360, fill=color, width=2)
+        draw.rounded_rectangle((cx - 9, cy - 3, cx + 9, cy + 10), radius=3, outline=color, width=2)
+        draw.ellipse((cx - 2, cy + 2, cx + 2, cy + 5), fill=color)
+    elif kind == "attacker":
+        draw.polygon([(cx, cy - 11), (cx + 11, cy + 9), (cx - 11, cy + 9)], outline=color, width=2)
+        draw.line([(cx, cy - 4), (cx, cy + 3)], fill=color, width=2)
+        draw.ellipse((cx - 1, cy + 5, cx + 1, cy + 7), fill=color)
+    elif kind == "code":
+        draw.line([(cx - 5, cy - 6), (cx - 11, cy), (cx - 5, cy + 6)], fill=color, width=2)
+        draw.line([(cx + 5, cy - 6), (cx + 11, cy), (cx + 5, cy + 6)], fill=color, width=2)
+        draw.line([(cx + 2, cy - 8), (cx - 2, cy + 8)], fill=color, width=2)
+    elif kind == "mobile":
+        draw.rounded_rectangle((cx - 7, cy - 11, cx + 7, cy + 11), radius=3, outline=color, width=2)
+        draw.line([(cx - 4, cy - 7), (cx + 4, cy - 7)], fill=color, width=1)
+        draw.ellipse((cx - 1, cy + 7, cx + 1, cy + 9), fill=color)
+    elif kind == "database":
+        draw.ellipse((cx - 10, cy - 10, cx + 10, cy - 4), outline=color, width=2)
+        draw.line([(cx - 10, cy - 7), (cx - 10, cy + 7)], fill=color, width=2)
+        draw.line([(cx + 10, cy - 7), (cx + 10, cy + 7)], fill=color, width=2)
+        draw.arc((cx - 10, cy - 3, cx + 10, cy + 3), start=0, end=180, fill=color, width=2)
+        draw.arc((cx - 10, cy + 4, cx + 10, cy + 10), start=0, end=180, fill=color, width=2)
+    elif kind == "cloud":
+        draw.arc((cx - 11, cy - 4, cx - 1, cy + 7), start=90, end=270, fill=color, width=2)
+        draw.arc((cx - 6, cy - 10, cx + 6, cy + 2), start=180, end=360, fill=color, width=2)
+        draw.arc((cx + 2, cy - 4, cx + 11, cy + 7), start=270, end=90, fill=color, width=2)
+        draw.line([(cx - 6, cy + 7), (cx + 7, cy + 7)], fill=color, width=2)
+    elif kind == "globe":
+        draw.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), outline=color, width=2)
+        draw.ellipse((cx - 5, cy - 10, cx + 5, cy + 10), outline=color, width=1)
+        draw.line([(cx - 10, cy), (cx + 10, cy)], fill=color, width=1)
+    else:  # server
+        draw.rounded_rectangle((cx - 10, cy - 10, cx + 10, cy - 2), radius=2, outline=color, width=2)
+        draw.rounded_rectangle((cx - 10, cy + 2, cx + 10, cy + 10), radius=2, outline=color, width=2)
+        draw.ellipse((cx - 6, cy - 7, cx - 4, cy - 5), fill=color)
+        draw.ellipse((cx - 6, cy + 5, cx - 4, cy + 7), fill=color)
+
+
+def _draw_arrow_line(
+    draw: ImageDraw.ImageDraw,
+    x1: int,
+    y1: int,
+    x2: int,
+    y2: int,
+    color: tuple[int, int, int],
+    bidirectional: bool = False,
+) -> None:
+    """Draw a directional (or bidirectional) arrow line between two points."""
+    import math
+
+    draw.line([(x1, y1), (x2, y2)], fill=color, width=3)
+    angle = math.atan2(y2 - y1, x2 - x1)
+    head = 10
+    for sign in (-1, 1) if bidirectional else (1,):
+        tip_x, tip_y = (x2, y2) if sign == 1 else (x1, y1)
+        a = angle if sign == 1 else angle + math.pi
+        p1 = (tip_x - head * math.cos(a - 0.45), tip_y - head * math.sin(a - 0.45))
+        p2 = (tip_x - head * math.cos(a + 0.45), tip_y - head * math.sin(a + 0.45))
+        draw.polygon([(tip_x, tip_y), p1, p2], fill=color)
+
+
+def _draw_edge_pill(
+    draw: ImageDraw.ImageDraw,
+    cx: int,
+    cy: int,
+    text: str,
+    font: ImageFont.ImageFont,
+    bg: tuple[int, int, int],
+    fg: tuple[int, int, int],
+    border: tuple[int, int, int],
+) -> None:
+    """Draw a compact centered label pill on top of an arrow."""
+    label = (text or "")[:24]
+    if not label:
+        return
+    bbox = draw.textbbox((0, 0), label, font=font)
+    w = (bbox[2] - bbox[0]) + 18
+    h = 24
+    draw.rounded_rectangle(
+        (cx - w // 2, cy - h // 2, cx + w // 2, cy + h // 2),
+        radius=6,
+        fill=bg,
+        outline=border,
+        width=1,
+    )
+    draw.text((cx, cy), label, font=font, fill=fg, anchor="mm")
+
+
+def _draw_node_card(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    node: DiagramNode,
+    font_tag: ImageFont.ImageFont,
+    font_title: ImageFont.ImageFont,
+    font_sub: ImageFont.ImageFont,
+    compact_horizontal: bool = False,
+) -> None:
+    """Draw an architectural node card with icon, role pill, label, and sublabel."""
+    x1, y1, x2, y2 = box
+    style = ROLE_STYLES.get((node.role or "target").lower().strip(), ROLE_STYLES["target"])
+    draw.rounded_rectangle(
+        box, radius=12, fill=style["card_bg"], outline=style["border"], width=2
+    )
+
+    if compact_horizontal:
+        # Icon on left, label + sublabel on right (auto-fit wrap width to card width)
+        icx, icy = x1 + 32, (y1 + y2) // 2
+        draw.ellipse((icx - 20, icy - 20, icx + 20, icy + 20), fill=style["icon_bg"])
+        _draw_icon(draw, node.icon, icx, icy, style["icon_fg"])
+        tx = x1 + 64
+        avail_px = max(140, x2 - tx - 14)
+        max_title_chars = max(16, int(avail_px / 9.5))
+        max_sub_chars = max(20, int(avail_px / 7.4))
+        draw.text((tx, y1 + 14), (node.label or "")[:max_title_chars], font=font_title, fill=(248, 250, 252))
+        sub_lines = textwrap.wrap(node.sublabel or "", width=max_sub_chars)[:2]
+        sy = y1 + 42
+        for sl in sub_lines:
+            draw.text((tx, sy), sl, font=font_sub, fill=(203, 213, 225))
+            sy += 19
+        return
+
+    # Vertical card (icon badge at top, label + sublabel below)
+    icx, icy = x1 + 32, y1 + 30
+    draw.ellipse((icx - 19, icy - 19, icx + 19, icy + 19), fill=style["icon_bg"])
+    _draw_icon(draw, node.icon, icx, icy, style["icon_fg"])
+
+    tag_text = style["tag"]
+    tb = draw.textbbox((0, 0), tag_text, font=font_tag)
+    tw = (tb[2] - tb[0]) + 16
+    draw.rounded_rectangle(
+        (x2 - tw - 12, y1 + 16, x2 - 12, y1 + 38),
+        radius=5,
+        fill=style["icon_bg"],
+    )
+    draw.text((x2 - 12 - tw // 2, y1 + 27), tag_text, font=font_tag, fill=style["icon_fg"], anchor="mm")
+
+    title_lines = textwrap.wrap(node.label or "", width=18)[:2]
+    ty = y1 + 64
+    for tl in title_lines:
+        draw.text((x1 + 14, ty), tl, font=font_title, fill=(248, 250, 252))
+        ty += 24
+
+    sub_lines = textwrap.wrap(node.sublabel or "", width=24)[:3]
+    sy = max(ty + 6, y1 + 114)
+    for sl in sub_lines:
+        if sy + 18 <= y2 - 10:
+            draw.text((x1 + 14, sy), sl, font=font_sub, fill=(203, 213, 225))
+            sy += 19
+
+
+def _draw_defense_panel(
+    draw: ImageDraw.ImageDraw,
+    box: tuple[int, int, int, int],
+    heading: str,
+    banner: str,
+    steps: list[str],
+    font_hdr: ImageFont.ImageFont,
+    font_banner: ImageFont.ImageFont,
+    font_step: ImageFont.ImageFont,
+    horizontal: bool = False,
+) -> None:
+    """Draw a green/cyan Defense & Mitigation panel (either right sidebar or bottom strip)."""
+    x1, y1, x2, y2 = box
+    draw.rounded_rectangle(
+        box, radius=12, fill=(13, 29, 42), outline=(16, 185, 129), width=2
+    )
+    draw.ellipse((x1 + 16, y1 + 14, x1 + 48, y1 + 46), fill=(6, 95, 70))
+    _draw_icon(draw, "shield", x1 + 32, y1 + 30, (167, 243, 208))
+    draw.text((x1 + 58, y1 + 21), heading, font=font_hdr, fill=(167, 243, 208))
+
+    if horizontal:
+        draw.text((x1 + 18, y1 + 56), (banner or "")[:98], font=font_banner, fill=(241, 245, 249))
+        pill_y = y1 + 88
+        pill_w = (x2 - x1 - 56) // 3
+        for idx, step in enumerate(steps[:3]):
+            px1 = x1 + 16 + idx * (pill_w + 12)
+            px2 = px1 + pill_w
+            draw.rounded_rectangle(
+                (px1, pill_y, px2, y2 - 14),
+                radius=8,
+                fill=(18, 44, 58),
+                outline=(16, 185, 129),
+                width=1,
+            )
+            draw.text(
+                ((px1 + px2) // 2, (pill_y + y2 - 14) // 2),
+                f"{idx + 1}. {step[:30]}",
+                font=font_step,
+                fill=(226, 232, 240),
+                anchor="mm",
+            )
+        return
+
+    banner_lines = textwrap.wrap(banner or "", width=34)[:3]
+    by = y1 + 60
+    for bl in banner_lines:
+        draw.text((x1 + 18, by), bl, font=font_banner, fill=(226, 232, 240))
+        by += 22
+
+    sy = max(by + 16, y1 + 140)
+    card_h = 68
+    for idx, step in enumerate(steps[:3]):
+        if sy + card_h > y2 - 12:
+            break
+        draw.rounded_rectangle(
+            (x1 + 16, sy, x2 - 16, sy + card_h),
+            radius=8,
+            fill=(18, 44, 58),
+            outline=(51, 65, 85),
+            width=1,
+        )
+        draw.ellipse((x1 + 28, sy + 18, x1 + 54, sy + 44), fill=(16, 185, 129))
+        draw.text((x1 + 41, sy + 31), str(idx + 1), font=font_step, fill=(255, 255, 255), anchor="mm")
+        step_lines = textwrap.wrap(step, width=25)[:2]
+        ty = sy + 13 if len(step_lines) == 2 else sy + 23
+        for sl in step_lines:
+            draw.text((x1 + 64, ty), sl, font=font_step, fill=(248, 250, 252))
+            ty += 20
+        sy += card_h + 14
+
+
+def _normalize_nodes(diagram: VisualDiagram) -> list[DiagramNode]:
+    """Ensure exactly 4 nodes are available for rendering any layout."""
+    nodes = list(diagram.nodes[:4])
+    defaults = [
+        DiagramNode(label="Threat Actor", sublabel="Initiates attack vector.", icon="attacker", role="threat"),
+        DiagramNode(label="Target Service", sublabel="Processes untrusted request.", icon="server", role="target"),
+        DiagramNode(label="Exposed Asset", sublabel="Secrets or data impacted.", icon="key", role="impact"),
+        DiagramNode(label="Security Control", sublabel="Blocks & monitors flow.", icon="shield", role="defense"),
+    ]
+    while len(nodes) < 4:
+        nodes.append(defaults[len(nodes)])
+    return nodes
 
 
 def generate_visual_explainer_cover(
@@ -577,13 +881,17 @@ def generate_visual_explainer_cover(
     tags: list[str],
     output_path: Path,
 ) -> None:
-    """Render a topic-specific 1200x630 Attack vs. Defense visual explainer PNG."""
+    """Render a topic-aligned 1200x630 concept visualization PNG across 5 layouts."""
     width, height = 1200, 630
-    theme = VISUAL_THEMES.get(diagram.theme_accent.lower().strip(), VISUAL_THEMES["cyan"])
+    theme = VISUAL_THEMES.get((diagram.theme_accent or "").lower().strip(), VISUAL_THEMES["cyan"])
+    layout = (diagram.diagram_layout or "kill_chain").lower().strip()
+    if layout not in LAYOUT_LABELS:
+        layout = "kill_chain"
+
     img = Image.new("RGB", (width, height), theme["bg_top"])
     draw = ImageDraw.Draw(img)
 
-    # Smooth vertical gradient + subtle technical grid
+    # Subtle vertical gradient + technical grid
     for y in range(0, height, 4):
         ratio = y / height
         r = int(theme["bg_top"][0] * (1 - ratio) + theme["bg_bot"][0] * ratio)
@@ -596,127 +904,170 @@ def generate_visual_explainer_cover(
     for y in range(0, height, 60):
         draw.line([(0, y), (width, y)], fill=theme["grid"], width=1)
 
-    font_pill = _load_font(17, bold=True)
-    font_title = _load_font(31, bold=True)
-    font_col_hdr = _load_font(18, bold=True)
-    font_step_num = _load_font(18, bold=True)
-    font_step_title = _load_font(20, bold=True)
-    font_step_desc = _load_font(16, bold=False)
-    font_footer = _load_font(17, bold=True)
+    font_pill = _load_font(15, bold=True)
+    font_title = _load_font(29, bold=True)
+    font_hdr = _load_font(17, bold=True)
+    font_node_title = _load_font(18, bold=True)
+    font_node_sub = _load_font(14, bold=False)
+    font_edge = _load_font(13, bold=True)
+    font_step = _load_font(15, bold=True)
+    font_footer = _load_font(16, bold=True)
 
-    # Top accent bar + layer pill + diagram title
+    # Top accent bar + layer pill + layout badge + diagram title
     draw.rectangle((0, 0, width, 6), fill=theme["accent"])
-    pill_label = (diagram.affected_layer or "WEB SECURITY").upper()[:28]
-    pill_w = max(180, len(pill_label) * 11 + 32)
-    draw.rounded_rectangle((48, 24, 48 + pill_w, 56), radius=6, fill=theme["pill_bg"])
-    draw.text((64, 30), pill_label, font=font_pill, fill=theme["pill_fg"])
+    pill_label = (diagram.affected_layer or "WEB SECURITY").upper()[:26]
+    pb = draw.textbbox((0, 0), pill_label, font=font_pill)
+    pill_w = (pb[2] - pb[0]) + 28
+    draw.rounded_rectangle((48, 22, 48 + pill_w, 50), radius=6, fill=theme["pill_bg"])
+    draw.text((48 + pill_w // 2, 36), pill_label, font=font_pill, fill=theme["pill_fg"], anchor="mm")
 
-    title_lines = textwrap.wrap(diagram.diagram_title, width=62)[:2]
-    ty = 66 if len(title_lines) == 1 else 62
+    mode_label = LAYOUT_LABELS[layout]
+    mb = draw.textbbox((0, 0), mode_label, font=font_pill)
+    mw = (mb[2] - mb[0]) + 24
+    draw.rounded_rectangle(
+        (1152 - mw, 22, 1152, 50), radius=6, fill=(15, 23, 42), outline=theme["accent"], width=1
+    )
+    draw.text((1152 - mw // 2, 36), mode_label, font=font_pill, fill=theme["accent"], anchor="mm")
+
+    title_lines = textwrap.wrap(diagram.diagram_title or "Cybersecurity Concept Breakdown", width=64)[:2]
+    ty = 64 if len(title_lines) == 1 else 58
     for line in title_lines:
         draw.text((48, ty), line, font=font_title, fill=(248, 250, 252))
-        ty += 34
+        ty += 33
 
-    # Two side-by-side panels: Threat Flow (Left) vs Defense Flow (Right)
-    panels = [
-        {
-            "x1": 48,
-            "x2": 574,
-            "header": "HOW THE THREAT WORKS",
-            "hdr_bg": (127, 29, 29),
-            "hdr_fg": (254, 226, 226),
-            "panel_bg": (22, 18, 34),
-            "panel_border": (153, 27, 27),
-            "card_bg": (31, 24, 46),
-            "badge_bg": (239, 68, 68),
-            "arrow": (248, 113, 113),
-            "steps": diagram.attack_steps[:3],
-        },
-        {
-            "x1": 626,
-            "x2": 1152,
-            "header": "HOW TO DEFEND & MITIGATE",
-            "hdr_bg": (6, 95, 70),
-            "hdr_fg": (209, 250, 229),
-            "panel_bg": (15, 27, 40),
-            "panel_border": (15, 118, 110),
-            "card_bg": (20, 38, 56),
-            "badge_bg": (16, 185, 129),
-            "arrow": (52, 211, 153),
-            "steps": diagram.defense_steps[:3],
-        },
-    ]
+    nodes = _normalize_nodes(diagram)
+    edges = [(e or "flows to")[:22] for e in (diagram.edge_labels or [])]
+    while len(edges) < 3:
+        edges.append("targets")
+    steps = list(diagram.defense_steps[:3]) or ["Apply Security Patch", "Enforce Least Privilege", "Monitor Logs"]
 
-    # Center shield/VS bridge
-    draw.line([(600, 156), (600, 540)], fill=(51, 65, 85), width=2)
-    draw.ellipse((582, 330, 618, 366), fill=(15, 23, 42), outline=theme["accent"], width=2)
-    draw.text((600, 348), "VS", font=font_pill, fill=theme["accent"], anchor="mm")
-
-    for panel in panels:
-        x1, x2 = panel["x1"], panel["x2"]
-        draw.rounded_rectangle(
-            (x1, 140, x2, 556),
-            radius=12,
-            fill=panel["panel_bg"],
-            outline=panel["panel_border"],
-            width=2,
+    if layout == "kill_chain":
+        # 4 horizontal nodes with 76px gaps; draw cards first, then arrows & pills on top
+        xs = [(48, 268), (344, 564), (640, 860), (936, 1152)]
+        for idx, (x1, x2) in enumerate(xs):
+            _draw_node_card(draw, (x1, 138, x2, 370), nodes[idx], font_pill, font_node_title, font_node_sub)
+        for idx in range(3):
+            x2 = xs[idx][1]
+            nx1 = xs[idx + 1][0]
+            _draw_arrow_line(draw, x2 + 2, 254, nx1 - 2, 254, theme["accent"])
+            _draw_edge_pill(
+                draw, (x2 + nx1) // 2, 224, edges[idx], font_edge,
+                (15, 23, 42), (248, 250, 252), theme["accent"]
+            )
+        _draw_defense_panel(
+            draw, (48, 396, 1152, 554),
+            "HOW TO BREAK THIS CHAIN", diagram.defense_banner, steps,
+            font_hdr, font_node_sub, font_step, horizontal=True
         )
-        draw.rounded_rectangle(
-            (x1 + 16, 154, x2 - 16, 188),
-            radius=6,
-            fill=panel["hdr_bg"],
+
+    elif layout == "blast_radius":
+        # Left radial hub -> 3 impact spokes; Right Containment Panel
+        draw.rounded_rectangle((48, 138, 756, 554), radius=12, fill=(13, 19, 34), outline=(51, 65, 85), width=1)
+        hub_box = (66, 258, 308, 444)
+        _draw_node_card(draw, hub_box, nodes[0], font_pill, font_node_title, font_node_sub)
+        spoke_ys = [(154, 272), (288, 406), (422, 540)]
+        for idx, (sy1, sy2) in enumerate(spoke_ys):
+            sbox = (480, sy1, 738, sy2)
+            _draw_node_card(draw, sbox, nodes[idx + 1], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+            mid_y = (sy1 + sy2) // 2
+            _draw_arrow_line(draw, hub_box[2] + 4, 351, sbox[0] - 4, mid_y, (244, 63, 94))
+            _draw_edge_pill(
+                draw, (hub_box[2] + sbox[0]) // 2, (351 + mid_y) // 2,
+                edges[idx], font_edge, (24, 18, 36), (254, 205, 211), (244, 63, 94)
+            )
+        _draw_defense_panel(
+            draw, (780, 138, 1152, 554),
+            "CONTAINMENT & FIX", diagram.defense_banner, steps,
+            font_hdr, font_node_sub, font_step, horizontal=False
         )
-        draw.text((x1 + 30, 161), panel["header"], font=font_col_hdr, fill=panel["hdr_fg"])
 
-        step_y_positions = [202, 320, 438]
-        card_h = 94
-        cx = (x1 + x2) // 2
-        for idx, step in enumerate(panel["steps"]):
-            sy = step_y_positions[idx]
-            draw.rounded_rectangle(
-                (x1 + 18, sy, x2 - 18, sy + card_h),
-                radius=8,
-                fill=panel["card_bg"],
-                outline=(51, 65, 85),
-                width=1,
+    elif layout == "stack_xray":
+        # Left 4 stacked architectural layers + Right Hardening Panel
+        layer_ys = [(138, 224), (248, 334), (358, 444), (468, 554)]
+        for idx, (ly1, ly2) in enumerate(layer_ys):
+            _draw_node_card(
+                draw, (48, ly1, 756, ly2), nodes[idx],
+                font_pill, font_node_title, font_node_sub, compact_horizontal=True
             )
-            # Step number circle
-            draw.ellipse(
-                (x1 + 32, sy + 14, x1 + 64, sy + 46),
-                fill=panel["badge_bg"],
-            )
-            draw.text(
-                (x1 + 48, sy + 30),
-                str(idx + 1),
-                font=font_step_num,
-                fill=(255, 255, 255),
-                anchor="mm",
-            )
-            draw.text(
-                (x1 + 78, sy + 14),
-                step.step_title[:32],
-                font=font_step_title,
-                fill=(248, 250, 252),
-            )
-            detail_lines = textwrap.wrap(step.step_detail, width=44)[:2]
-            dy = sy + 44
-            for dline in detail_lines:
-                draw.text((x1 + 78, dy), dline, font=font_step_desc, fill=(203, 213, 225))
-                dy += 20
-
-            if idx < len(panel["steps"]) - 1:
-                _draw_down_arrow(
-                    draw, cx, sy + card_h + 2, step_y_positions[idx + 1] - 2, panel["arrow"]
+            style = ROLE_STYLES.get((nodes[idx].role or "target").lower().strip(), ROLE_STYLES["target"])
+            badge_txt = "BREACH POINT" if nodes[idx].role in ("threat", "impact") else style["tag"]
+            draw.rounded_rectangle((624, ly1 + 14, 742, ly1 + 38), radius=5, fill=style["icon_bg"])
+            draw.text((683, ly1 + 26), badge_txt, font=font_pill, fill=style["icon_fg"], anchor="mm")
+            if idx < 3:
+                ny1 = layer_ys[idx + 1][0]
+                _draw_arrow_line(draw, 402, ly2 + 2, 402, ny1 - 2, theme["accent"])
+                _draw_edge_pill(
+                    draw, 510, (ly2 + ny1) // 2, edges[idx], font_edge,
+                    (15, 23, 42), (248, 250, 252), theme["accent"]
                 )
+        _draw_defense_panel(
+            draw, (780, 138, 1152, 554),
+            "LAYER HARDENING PLAN", diagram.defense_banner, steps,
+            font_hdr, font_node_sub, font_step, horizontal=False
+        )
 
-    # Bottom branding & topic tags (fit whole tags cleanly without mid-tag truncation)
-    draw.line([(48, 572), (1152, 572)], fill=(30, 41, 59), width=2)
-    draw.text(
-        (48, 586),
-        "securewithsiva.website",
-        font=font_footer,
-        fill=theme["accent"],
-    )
+    elif layout == "dual_reality":
+        # Top Strip: Vulnerable Reality | Bottom Strip: Hardened Reality
+        draw.rounded_rectangle((48, 138, 1152, 334), radius=12, fill=(24, 16, 32), outline=(239, 68, 68), width=2)
+        draw.rounded_rectangle((66, 150, 346, 178), radius=5, fill=(127, 29, 29))
+        draw.text((206, 164), "REALITY: UNGUARDED ATTACK FLOW", font=font_pill, fill=(254, 226, 226), anchor="mm")
+        top_xs = [(66, 354), (456, 744), (846, 1134)]
+        for idx, (x1, x2) in enumerate(top_xs):
+            _draw_node_card(draw, (x1, 192, x2, 316), nodes[idx], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        for idx in range(2):
+            x2 = top_xs[idx][1]
+            nx1 = top_xs[idx + 1][0]
+            _draw_arrow_line(draw, x2 + 4, 254, nx1 - 4, 254, (239, 68, 68))
+            _draw_edge_pill(draw, (x2 + nx1) // 2, 224, edges[idx], font_edge, (34, 20, 36), (254, 202, 202), (239, 68, 68))
+
+        draw.rounded_rectangle((48, 356, 1152, 554), radius=12, fill=(13, 29, 42), outline=(16, 185, 129), width=2)
+        draw.rounded_rectangle((66, 368, 356, 396), radius=5, fill=(6, 95, 70))
+        draw.text((211, 382), "DEFENSE: PROTECTED ARCHITECTURE", font=font_pill, fill=(209, 250, 229), anchor="mm")
+        _draw_node_card(draw, (66, 412, 354, 536), nodes[0], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        gate_node = DiagramNode(
+            label="Security Shield Gate",
+            sublabel=f"{steps[0]} + {steps[1]}",
+            icon="shield",
+            role="defense",
+        )
+        _draw_node_card(draw, (456, 412, 744, 536), gate_node, font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        safe_node = DiagramNode(
+            label="Attack Blocked",
+            sublabel=steps[2] if len(steps) > 2 else "Protected production state.",
+            icon="lock",
+            role="defense",
+        )
+        _draw_node_card(draw, (846, 412, 1134, 536), safe_node, font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        _draw_arrow_line(draw, 358, 474, 452, 474, (16, 185, 129))
+        _draw_edge_pill(draw, 405, 444, "enforces", font_edge, (13, 29, 42), (167, 243, 208), (16, 185, 129))
+        _draw_arrow_line(draw, 748, 474, 842, 474, (16, 185, 129))
+        _draw_edge_pill(draw, 795, 444, "verified safe", font_edge, (13, 29, 42), (167, 243, 208), (16, 185, 129))
+
+    else:  # reverse_takeover
+        draw.rounded_rectangle((48, 138, 756, 554), radius=12, fill=(13, 19, 34), outline=(51, 65, 85), width=1)
+        top_box = (232, 154, 572, 266)
+        bl_box = (66, 408, 386, 534)
+        br_box = (418, 408, 738, 534)
+        _draw_node_card(draw, top_box, nodes[0], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        _draw_node_card(draw, bl_box, nodes[1], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+        _draw_node_card(draw, br_box, nodes[2], font_pill, font_node_title, font_node_sub, compact_horizontal=True)
+
+        _draw_arrow_line(draw, 320, 270, 226, 404, (244, 63, 94), bidirectional=True)
+        _draw_edge_pill(draw, 220, 336, edges[0], font_edge, (24, 18, 36), (254, 205, 211), (244, 63, 94))
+        _draw_arrow_line(draw, 390, 471, 414, 471, theme["accent"], bidirectional=True)
+        _draw_arrow_line(draw, 484, 270, 578, 404, (16, 185, 129), bidirectional=True)
+        _draw_edge_pill(draw, 584, 336, edges[1], font_edge, (13, 29, 42), (167, 243, 208), (16, 185, 129))
+        _draw_edge_pill(draw, 402, 384, edges[2], font_edge, (15, 23, 42), (248, 250, 252), theme["accent"])
+
+        _draw_defense_panel(
+            draw, (780, 138, 1152, 554),
+            "BREAK & RECOVER", diagram.defense_banner, steps,
+            font_hdr, font_node_sub, font_step, horizontal=False
+        )
+
+    # Bottom branding & topic tags
+    draw.line([(48, 574), (1152, 574)], fill=(30, 41, 59), width=2)
+    draw.text((48, 588), "securewithsiva.website", font=font_footer, fill=theme["accent"])
     fitted_tags: list[str] = []
     for t in tags or ["CyberSecurity"]:
         candidate = f"#{t}"
@@ -725,8 +1076,7 @@ def generate_visual_explainer_cover(
             fitted_tags.append(candidate)
         else:
             break
-    tag_text = "  •  ".join(fitted_tags)
-    draw.text((1152, 596), tag_text, font=font_footer, fill=(148, 163, 184), anchor="rm")
+    draw.text((1152, 598), "  •  ".join(fitted_tags), font=font_footer, fill=(148, 163, 184), anchor="rm")
 
     img.save(output_path, format="PNG", optimize=True)
 
@@ -837,19 +1187,19 @@ def main() -> int:
             banner_path = Path(tmp) / "featured.png"
             sample_title = candidates[0]["title"] if candidates else FALLBACK_TOPICS[0]
             sample_diagram = VisualDiagram(
+                diagram_layout="kill_chain",
                 affected_layer="Web Application",
                 diagram_title=sample_title[:68],
                 theme_accent="cyan",
-                attack_steps=[
-                    DiagramStep(step_title="Untrusted Input", step_detail="Attacker crafts malicious request path or payload."),
-                    DiagramStep(step_title="Missing Sanitization", step_detail="Server parses input without strict allowlist."),
-                    DiagramStep(step_title="Unauthorized Execution", step_detail="Payload compromises app state or data."),
+                nodes=[
+                    DiagramNode(label="Attacker Request", sublabel="Crafts malformed payload.", icon="attacker", role="threat"),
+                    DiagramNode(label="Edge / Router", sublabel="Forwards unchecked path.", icon="globe", role="target"),
+                    DiagramNode(label="App Runtime", sublabel="Parses untrusted input.", icon="code", role="target"),
+                    DiagramNode(label="Data Exposure", sublabel="Secrets or host at risk.", icon="database", role="impact"),
                 ],
-                defense_steps=[
-                    DiagramStep(step_title="Strict Allowlisting", step_detail="Reject unexpected syntax at edge and router."),
-                    DiagramStep(step_title="Patch & Isolate", step_detail="Update dependencies and enforce least privilege."),
-                    DiagramStep(step_title="Monitor & Alert", step_detail="Detect anomalous outbound or process behavior."),
-                ],
+                edge_labels=["sends payload", "bypasses parser", "exposes data"],
+                defense_banner="Enforce strict input allowlists at the edge and keep dependencies patched.",
+                defense_steps=["Strict URL Allowlist", "Patch Runtime", "Monitor Egress"],
             )
             generate_visual_explainer_cover(
                 diagram=sample_diagram,

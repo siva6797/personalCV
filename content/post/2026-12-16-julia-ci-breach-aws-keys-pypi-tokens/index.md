@@ -1,5 +1,5 @@
 ---
-title: Julia Language CI Breach Exposes AWS Keys and PyPI Tokens: Lessons for Every Dev Team
+title: "Julia Language CI Breach Exposes AWS Keys and PyPI Tokens: Lessons for Every Dev Team"
 subtitle: A look at how attackers breached Julia's build pipelines, stole cloud and publishing tokens, and how short-lived OIDC stops the blast radius.
 summary: Attackers breached the Julia programming language's CI systems and stole four live AWS access keys and two PyPI publishing tokens—a stark reminder to replace long-lived CI secrets with short-lived OIDC federation.
 projects: []

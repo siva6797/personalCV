@@ -87,6 +87,18 @@ jobs:
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Trigger Netlify production deploy
+        if: steps.git_push.outputs.pushed == 'true'
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
+            curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+            echo "Triggered Netlify build hook."
+          else
+            echo "[info] NETLIFY_BUILD_HOOK secret not set; skipping explicit Netlify trigger."
+          fi
+
       - name: Trigger GitHub Pages deploy workflow
         if: steps.git_push.outputs.pushed == 'true'
         env:

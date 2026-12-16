@@ -17,10 +17,15 @@ on:
         default: false
         type: boolean
       share_latest:
-        description: 'Skip generation and share the latest existing post to LinkedIn'
+        description: 'Skip generation and share the latest existing post to LinkedIn, X, and WhatsApp'
         required: false
         default: false
         type: boolean
+      platforms:
+        description: 'Social platforms to publish to (all or comma-separated: linkedin,x,whatsapp)'
+        required: false
+        default: 'all'
+        type: string
 
 permissions:
   contents: write
@@ -99,18 +104,36 @@ jobs:
             echo "[warn] NETLIFY_BUILD_HOOK secret not set; Netlify may not rebuild bot commits automatically."
           fi
 
-      - name: Share post to LinkedIn
+      - name: Distribute post to LinkedIn, X, and WhatsApp
         if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true
         env:
+          # LinkedIn
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
           LINKEDIN_WEBHOOK_URL: ${{ secrets.LINKEDIN_WEBHOOK_URL }}
           LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION || '202610' }}
+          # X (Twitter)
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          X_WEBHOOK_URL: ${{ secrets.X_WEBHOOK_URL }}
+          # WhatsApp Channel / Community / Cloud API
+          WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
+          WHATSAPP_GATEWAY_TOKEN: ${{ secrets.WHATSAPP_GATEWAY_TOKEN }}
+          WHATSAPP_TARGET_JID: ${{ secrets.WHATSAPP_TARGET_JID }}
+          WHATSAPP_GATEWAY_TYPE: ${{ vars.WHATSAPP_GATEWAY_TYPE || 'whapi' }}
+          WHATSAPP_CLOUD_TOKEN: ${{ secrets.WHATSAPP_CLOUD_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_RECIPIENT: ${{ secrets.WHATSAPP_RECIPIENT }}
+          WHATSAPP_WEBHOOK_URL: ${{ secrets.WHATSAPP_WEBHOOK_URL }}
+          # Site & Target
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://securewithsiva.website' }}
           POST_DIR: ${{ steps.generate.outputs.post_dir }}
+          PLATFORMS: ${{ inputs.platforms || 'all' }}
         run: |
-          args=()
+          args=(--platforms "$PLATFORMS")
           if [ -n "$POST_DIR" ]; then
             args+=(--post-dir "$POST_DIR")
           fi
-          python scripts/share_to_linkedin.py "${args[@]}"
+          python scripts/distribute_social.py "${args[@]}"

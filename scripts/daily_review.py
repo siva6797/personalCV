@@ -24,6 +24,7 @@ import requests
 import yaml
 
 from distribute_social import load_ledger
+from notify_alerts import send_failure_alert
 from share_to_linkedin import DEFAULT_SITE_URL, USER_AGENT, find_latest_post_dir, wait_for_live_url
 
 SECRET_PATTERNS = [
@@ -236,6 +237,9 @@ def main() -> int:
     if summary_file:
         with open(summary_file, "a", encoding="utf-8") as fh:
             fh.write(report)
+
+    if issues and not args.dry_run:
+        send_failure_alert(f"Daily Blog Automation Review Alert ({today_str} UTC)", issues)
 
     return 1 if issues else 0
 

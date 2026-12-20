@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import hashlib
 import json
@@ -130,84 +131,211 @@ def compute_recommended_schedule(date_ist: dt.date, analytics: dict) -> dict[int
     }
 
 
-def seed_baseline_database(repo_root: Path) -> dict:
-    """Inspect existing blog posts & social ledger to seed baseline duplicate history."""
-    db_path = repo_root / "data" / "linkedin_content_db.json"
-    existing_db = load_json(db_path, None)
-    if isinstance(existing_db, dict) and isinstance(existing_db.get("posts"), list):
-        return existing_db
+def _parse_blog_entry(folder: Path, social_ledger: dict) -> dict | None:
+    """Build a baseline history record from one Hugo blog folder."""
+    idx = folder / "index.md"
+    if not idx.is_file():
+        return None
+    raw = idx.read_text(encoding="utf-8", errors="ignore")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", raw, re.DOTALL)
+    meta = {}
+    body = raw
+    if m:
+        try:
+            meta = yaml.safe_load(m.group(1)) or {}
+        except Exception:
+            meta = {}
+        body = m.group(2)
 
+    title = str(meta.get("title", folder.name)).strip()
+    summary = str(meta.get("summary", "")).strip()
+    date_val = str(meta.get("date", ""))[:10] or "2024-01-01"
+    cves = extract_cves(f"{title} {summary} {body}")
+    kws = sorted(tokenize_keywords(f"{title} {summary}"))[:24]
+    shared_info = social_ledger.get(folder.name, {})
+    is_shared = bool(shared_info.get("linkedin"))
+
+    return {
+        "topic_id": make_topic_id("baseline_blog", title, date_val),
+        "category": "baseline_archive",
+        "slot": 0,
+        "title": title,
+        "summary": summary,
+        "cve_ids": cves,
+        "tool_names": [],
+        "keywords": kws,
+        "research_date": date_val,
+        "creation_date": date_val,
+        "status": "Published Successfully" if is_shared else "Baseline Archive",
+        "linkedin_post_url": None,
+        "published_at": shared_info.get("linkedin") if is_shared else None,
+        "source_folder": folder.name,
+        "sources": [],
+        "scores": None,
+        "audit_log": [f"{now_ist_iso()} | Synced from repository blog content/post/{folder.name}"],
+    }
+
+
+def seed_baseline_database(repo_root: Path) -> dict:
+    """Seed baseline history and incrementally sync any newly published content/post/ folders."""
+    db_path = repo_root / "data" / "linkedin_content_db.json"
     posts_dir = repo_root / "content" / "post"
     social_ledger = load_json(repo_root / "data" / "social_ledger.json", {})
 
-    baseline_entries: list[dict] = []
+    existing_db = load_json(db_path, None)
+    is_initial = not (isinstance(existing_db, dict) and isinstance(existing_db.get("posts"), list))
+    db = (
+        {
+            "schema_version": "1.0",
+            "baseline_note": (
+                "Seeded from repository content/post/ archive and data/social_ledger.json. "
+                "Native historical LinkedIn posts not in this repo cannot be fetched without "
+                "LinkedIn Member Read API permissions."
+            ),
+            "last_updated_ist": now_ist_iso(),
+            "posts": [],
+        }
+        if is_initial
+        else existing_db
+    )
+
+    known_folders = {str(p.get("source_folder", "")).strip() for p in db.get("posts", []) if p.get("source_folder")}
+    known_ids = {str(p.get("topic_id", "")).strip() for p in db.get("posts", []) if p.get("topic_id")}
+    added = 0
+
     if posts_dir.exists():
         for folder in sorted(posts_dir.iterdir()):
             if not folder.is_dir() or folder.name.startswith("_"):
                 continue
-            idx = folder / "index.md"
-            if not idx.is_file():
+            if folder.name in known_folders:
                 continue
-            raw = idx.read_text(encoding="utf-8", errors="ignore")
-            m = re.match(r"^---\s*\n(.*?)\n---\s*\n(.*)$", raw, re.DOTALL)
-            meta = {}
-            body = raw
-            if m:
-                try:
-                    meta = yaml.safe_load(m.group(1)) or {}
-                except Exception:
-                    meta = {}
-                body = m.group(2)
+            entry = _parse_blog_entry(folder, social_ledger)
+            if not entry or entry["topic_id"] in known_ids:
+                continue
+            db["posts"].append(entry)
+            known_folders.add(folder.name)
+            known_ids.add(entry["topic_id"])
+            added += 1
 
-            title = str(meta.get("title", folder.name)).strip()
-            summary = str(meta.get("summary", "")).strip()
-            date_val = str(meta.get("date", ""))[:10] or "2024-01-01"
-            cves = extract_cves(f"{title} {summary} {body}")
-            kws = sorted(tokenize_keywords(f"{title} {summary}"))[:24]
-            shared_info = social_ledger.get(folder.name, {})
-            is_shared = bool(shared_info.get("linkedin"))
-
-            baseline_entries.append(
-                {
-                    "topic_id": make_topic_id("baseline_blog", title, date_val),
-                    "category": "baseline_archive",
-                    "slot": 0,
-                    "title": title,
-                    "summary": summary,
-                    "cve_ids": cves,
-                    "tool_names": [],
-                    "keywords": kws,
-                    "research_date": date_val,
-                    "creation_date": date_val,
-                    "status": "Published Successfully" if is_shared else "Baseline Archive",
-                    "linkedin_post_url": None,
-                    "published_at": shared_info.get("linkedin") if is_shared else None,
-                    "source_folder": folder.name,
-                    "sources": [],
-                    "scores": None,
-                    "audit_log": [
-                        f"{now_ist_iso()} | Seeded from repository baseline content/post/{folder.name}"
-                    ],
-                }
-            )
-
-    db = {
-        "schema_version": "1.0",
-        "baseline_note": (
-            "Seeded from repository content/post/ archive and data/social_ledger.json. "
-            "Native historical LinkedIn posts not in this repo cannot be fetched without "
-            "LinkedIn Member Read API permissions."
-        ),
-        "last_updated_ist": now_ist_iso(),
-        "posts": baseline_entries,
-    }
-    save_json(db_path, db)
+    if is_initial or added > 0:
+        db["last_updated_ist"] = now_ist_iso()
+        save_json(db_path, db)
 
     analytics_path = repo_root / "data" / "linkedin_analytics.json"
     if not analytics_path.is_file():
         save_json(analytics_path, default_analytics())
 
     return db
+
+
+def refine_schedule_from_analytics(analytics: dict) -> dict:
+    """Adjust weekday/weekend IST slots toward highest engagement-rate observed windows."""
+    time_perf = analytics.get("time_window_performance") or {}
+    rec = analytics.setdefault(
+        "recommended_slots",
+        {
+            "weekday": dict(DEFAULT_IST_SLOTS["weekday"]),
+            "weekend": dict(DEFAULT_IST_SLOTS["weekend"]),
+        },
+    )
+    changed = False
+    for day_type in ("weekday", "weekend"):
+        day_map = time_perf.get(day_type) or {}
+        rec_day = rec.setdefault(day_type, dict(DEFAULT_IST_SLOTS[day_type]))
+        for slot_str in ("1", "2", "3"):
+            windows = day_map.get(slot_str) or {}
+            best_hhmm = None
+            best_rate = -1.0
+            for hhmm, stats in windows.items():
+                posts = int(stats.get("posts", 0))
+                imps = int(stats.get("impressions", 0))
+                engs = int(stats.get("engagements", 0))
+                if posts >= 2 and imps >= 100:
+                    rate = engs / imps
+                    if rate > best_rate:
+                        best_rate = rate
+                        best_hhmm = hhmm
+            if best_hhmm and rec_day.get(slot_str) != best_hhmm:
+                rec_day[slot_str] = best_hhmm
+                changed = True
+    if changed:
+        analytics["last_refined"] = now_ist_iso()
+    return analytics
+
+
+def import_analytics_csv(repo_root: Path, csv_path: Path | None = None) -> tuple[dict, int]:
+    """Ingest Creator Analytics CSV metrics into data/linkedin_analytics.json & refine slots."""
+    analytics_path = repo_root / "data" / "linkedin_analytics.json"
+    analytics = load_json(analytics_path, default_analytics())
+    target_csv = csv_path or (repo_root / "data" / "linkedin_metrics_import.csv")
+    if not target_csv.is_file():
+        return analytics, 0
+
+    seen = set(analytics.get("imported_metric_keys") or [])
+    slot_perf = analytics.setdefault("slot_performance", default_analytics()["slot_performance"])
+    win_perf = analytics.setdefault("time_window_performance", {"weekday": {}, "weekend": {}})
+    imported = 0
+
+    with target_csv.open("r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            norm = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+            slot_raw = norm.get("slot") or norm.get("post_slot") or ""
+            slot_num = re.sub(r"[^123]", "", slot_raw)[:1]
+            if slot_num not in ("1", "2", "3"):
+                continue
+
+            date_raw = norm.get("date") or norm.get("published_at") or ""
+            day_type = norm.get("day_type", "").lower()
+            if day_type not in ("weekday", "weekend"):
+                try:
+                    d_obj = dt.date.fromisoformat(date_raw[:10])
+                    day_type = "weekend" if d_obj.weekday() >= 5 else "weekday"
+                except Exception:
+                    day_type = "weekday"
+
+            hhmm = norm.get("time_ist") or norm.get("hhmm") or ""
+            if not re.match(r"^\d{2}:\d{2}$", hhmm):
+                m_t = re.search(r"T(\d{2}:\d{2})", date_raw)
+                hhmm = m_t.group(1) if m_t else DEFAULT_IST_SLOTS[day_type][int(slot_num)]
+
+            impressions = int(float(norm.get("impressions") or 0))
+            if norm.get("engagements"):
+                engagements = int(float(norm["engagements"]))
+            else:
+                engagements = (
+                    int(float(norm.get("likes") or norm.get("reactions") or 0))
+                    + int(float(norm.get("comments") or 0))
+                    + int(float(norm.get("reposts") or norm.get("shares") or 0))
+                )
+
+            sig = hashlib.sha1(f"{date_raw}|{slot_num}|{hhmm}|{impressions}|{engagements}".encode("utf-8")).hexdigest()[:12]
+            if sig in seen:
+                continue
+            seen.add(sig)
+
+            sp = slot_perf.setdefault(slot_num, {"posts": 0, "total_impressions": 0, "total_engagements": 0})
+            sp["posts"] = int(sp.get("posts", 0)) + 1
+            sp["total_impressions"] = int(sp.get("total_impressions", 0)) + impressions
+            sp["total_engagements"] = int(sp.get("total_engagements", 0)) + engagements
+
+            slot_windows = win_perf.setdefault(day_type, {}).setdefault(slot_num, {})
+            w = slot_windows.setdefault(hhmm, {"posts": 0, "impressions": 0, "engagements": 0})
+            w["posts"] += 1
+            w["impressions"] += impressions
+            w["engagements"] += engagements
+            imported += 1
+
+    if imported > 0:
+        analytics["imported_metric_keys"] = sorted(seen)[-500:]
+        analytics["analytics_note"] = (
+            f"Updated with {sum(int(v.get('posts', 0)) for v in slot_perf.values())} imported Creator Analytics posts; "
+            "IST slots refine automatically when any time window shows higher engagement rate (>=2 posts)."
+        )
+        analytics = refine_schedule_from_analytics(analytics)
+        save_json(analytics_path, analytics)
+
+    return analytics, imported
 
 
 def jaccard_similarity(a: set[str], b: set[str]) -> float:

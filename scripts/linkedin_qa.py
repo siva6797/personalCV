@@ -182,12 +182,12 @@ def format_linkedin_body(draft: LinkedInPostDraft, category_key: str = "") -> st
     return "\n\n".join(s for s in sections if s)[:2950]
 
 
-def render_tool_blueprint_visual(
+def _init_linkedin_canvas(
     diagram: VisualDiagram,
-    tags: list[str],
-    output_path: Path,
-) -> None:
-    """Render a dedicated 1200x627 Tool Architecture & Responsible Use Blueprint."""
+    right_badge: str,
+    default_title: str,
+) -> tuple[Image.Image, ImageDraw.ImageDraw, dict, dict]:
+    """Initialize branded 1200x627 grid canvas, top pills, and wrapped title."""
     w, h = 1200, 627
     theme = VISUAL_THEMES.get((diagram.theme_accent or "").lower().strip(), VISUAL_THEMES["cyan"])
     img = Image.new("RGB", (w, h), theme["bg_top"])
@@ -204,46 +204,76 @@ def render_tool_blueprint_visual(
     for y in range(0, h, 60):
         draw.line([(0, y), (w, y)], fill=theme["grid"], width=1)
 
-    font_pill = _load_font(15, bold=True)
-    font_title = _load_font(28, bold=True)
-    font_hdr = _load_font(17, bold=True)
-    font_node_title = _load_font(18, bold=True)
-    font_node_sub = _load_font(14, bold=False)
-    font_edge = _load_font(12, bold=True)
-    font_step = _load_font(15, bold=True)
-    font_footer = _load_font(16, bold=True)
+    fonts = {
+        "pill": _load_font(15, bold=True),
+        "title": _load_font(28, bold=True),
+        "hdr": _load_font(17, bold=True),
+        "node_title": _load_font(18, bold=True),
+        "node_sub": _load_font(14, bold=False),
+        "edge": _load_font(12, bold=True),
+        "step": _load_font(15, bold=True),
+        "footer": _load_font(16, bold=True),
+    }
 
     draw.rectangle((0, 0, w, 6), fill=theme["accent"])
-    pill_label = clean_word_fit((diagram.affected_layer or "CYBER TOOLS & AI").upper(), 24)
-    pb = draw.textbbox((0, 0), pill_label, font=font_pill)
+    pill_label = clean_word_fit((diagram.affected_layer or "CYBERSECURITY").upper(), 24)
+    pb = draw.textbbox((0, 0), pill_label, font=fonts["pill"])
     pw = (pb[2] - pb[0]) + 28
     draw.rounded_rectangle((48, 22, 48 + pw, 50), radius=6, fill=theme["pill_bg"])
-    draw.text((48 + pw // 2, 36), pill_label, font=font_pill, fill=theme["pill_fg"], anchor="mm")
+    draw.text((48 + pw // 2, 36), pill_label, font=fonts["pill"], fill=theme["pill_fg"], anchor="mm")
 
-    draw.rounded_rectangle((900, 22, 1152, 50), radius=6, fill=(15, 23, 42), outline=theme["accent"], width=1)
-    draw.text((1026, 36), "TOOL & AI BLUEPRINT", font=font_pill, fill=theme["accent"], anchor="mm")
+    draw.rounded_rectangle((886, 22, 1152, 50), radius=6, fill=(15, 23, 42), outline=theme["accent"], width=1)
+    draw.text((1019, 36), right_badge, font=fonts["pill"], fill=theme["accent"], anchor="mm")
 
     ty = 64
-    fitted_title = clean_word_fit(diagram.diagram_title or "Security Tool Workflow", 56)
+    fitted_title = clean_word_fit(diagram.diagram_title or default_title, 56)
     for line in textwrap.wrap(fitted_title, width=56)[:2]:
-        draw.text((48, ty), line, font=font_title, fill=(248, 250, 252))
+        draw.text((48, ty), line, font=fonts["title"], fill=(248, 250, 252))
         ty += 32
 
-    nodes = list(diagram.nodes[:4])
-    while len(nodes) < 4:
-        nodes.append(DiagramNode(label="Security Tool", sublabel="Automated assessment workflow.", icon="code", role="target"))
-    edges = [clean_word_fit(e or "feeds", 9) for e in (diagram.edge_labels or [])]
-    while len(edges) < 3:
-        edges.append("outputs")
+    return img, draw, theme, fonts
 
-    # 3-step workflow on top + capability/responsible-use panel at bottom
+
+def _draw_linkedin_footer(draw: ImageDraw.ImageDraw, theme: dict, tags: list[str], font_footer) -> None:
+    """Draw consistent brand & hashtag footer along the bottom edge."""
+    draw.line([(48, 572), (1152, 572)], fill=(30, 41, 59), width=2)
+    draw.text((48, 586), "securewithsiva.website", font=font_footer, fill=theme["accent"])
+    tag_text = "  •  ".join(f"#{re.sub(r'[^A-Za-z0-9]', '', t)}" for t in (tags or ["CyberSecurity"])[:3])
+    draw.text((1152, 596), tag_text, font=font_footer, fill=(148, 163, 184), anchor="rm")
+
+
+def _pad_nodes(diagram: VisualDiagram) -> tuple[list[DiagramNode], list[str]]:
+    nodes = list(diagram.nodes[:4])
+    defaults = [
+        DiagramNode(label="Threat Trigger", sublabel="Entry condition observed.", icon="attacker", role="threat"),
+        DiagramNode(label="Target Surface", sublabel="Exposed service or policy.", icon="server", role="target"),
+        DiagramNode(label="System Impact", sublabel="Data, token, or availability risk.", icon="key", role="impact"),
+        DiagramNode(label="Defense Control", sublabel="Patch & telemetry enforcement.", icon="shield", role="defense"),
+    ]
+    while len(nodes) < 4:
+        nodes.append(defaults[len(nodes)])
+    edges = [clean_word_fit(e or "flows", 9) for e in (diagram.edge_labels or [])[:3]]
+    while len(edges) < 3:
+        edges.append("flows")
+    return nodes, edges
+
+
+def render_tool_blueprint_visual(
+    diagram: VisualDiagram,
+    tags: list[str],
+    output_path: Path,
+) -> None:
+    """Render a dedicated 1200x627 Tool Architecture & Responsible Use Blueprint."""
+    img, draw, theme, fonts = _init_linkedin_canvas(diagram, "TOOL & AI BLUEPRINT", "Security Tool Workflow")
+    nodes, edges = _pad_nodes(diagram)
+
     xs = [(48, 268), (344, 564), (640, 860), (936, 1152)]
     for idx, (x1, x2) in enumerate(xs):
-        _draw_node_card(draw, (x1, 136, x2, 368), nodes[idx], font_pill, font_node_title, font_node_sub)
+        _draw_node_card(draw, (x1, 136, x2, 368), nodes[idx], fonts["pill"], fonts["node_title"], fonts["node_sub"])
     for idx in range(3):
         x2, nx1 = xs[idx][1], xs[idx + 1][0]
         _draw_arrow_line(draw, x2 + 2, 252, nx1 - 2, 252, theme["accent"])
-        _draw_edge_pill(draw, (x2 + nx1) // 2, 222, edges[idx], font_edge, (15, 23, 42), (248, 250, 252), theme["accent"])
+        _draw_edge_pill(draw, (x2 + nx1) // 2, 222, edges[idx], fonts["edge"], (15, 23, 42), (248, 250, 252), theme["accent"])
 
     steps = list(diagram.defense_steps[:3]) or ["Verify Official Repo", "Run in Authorized Scope", "Validate Findings"]
     _draw_defense_panel(
@@ -252,16 +282,129 @@ def render_tool_blueprint_visual(
         "RESPONSIBLE USAGE & PRACTICAL DEPLOYMENT",
         diagram.defense_banner,
         steps,
-        font_hdr,
-        font_node_sub,
-        font_step,
+        fonts["hdr"],
+        fonts["node_sub"],
+        fonts["step"],
         horizontal=True,
     )
+    _draw_linkedin_footer(draw, theme, tags, fonts["footer"])
+    img.save(output_path, format="PNG", optimize=True)
 
-    draw.line([(48, 572), (1152, 572)], fill=(30, 41, 59), width=2)
-    draw.text((48, 586), "securewithsiva.website", font=font_footer, fill=theme["accent"])
-    tag_text = "  •  ".join(f"#{re.sub(r'[^A-Za-z0-9]', '', t)}" for t in (tags or ["CyberSecurity"])[:3])
-    draw.text((1152, 596), tag_text, font=font_footer, fill=(148, 163, 184), anchor="rm")
+
+def _draw_wide_node_card(
+    draw: ImageDraw.ImageDraw,
+    rect: tuple[int, int, int, int],
+    node: DiagramNode,
+    font_badge,
+    font_title,
+    font_sub,
+) -> None:
+    """Compact landscape node card: icon + title + role pill on top row, full-width sublabel below."""
+    x1, y1, x2, y2 = rect
+    role_styles = {
+        "threat": ((28, 18, 30), (248, 113, 113), (127, 29, 29), (254, 202, 202)),
+        "target": ((24, 22, 34), (245, 158, 11), (120, 53, 15), (254, 243, 199)),
+        "impact": ((34, 16, 30), (244, 63, 94), (136, 19, 55), (254, 205, 211)),
+        "defense": ((10, 30, 36), (16, 185, 129), (6, 95, 70), (209, 250, 229)),
+    }
+    bg, border, pill_bg, pill_fg = role_styles.get((node.role or "target").lower(), role_styles["target"])
+    draw.rounded_rectangle(rect, radius=10, fill=bg, outline=border, width=2)
+    _draw_icon(draw, node.icon or "server", x1 + 28, y1 + 26, border)
+
+    role_lbl = (node.role or "STEP").upper()[:10]
+    pb = draw.textbbox((0, 0), role_lbl, font=font_badge)
+    pw = (pb[2] - pb[0]) + 16
+    draw.rounded_rectangle((x2 - 12 - pw, y1 + 12, x2 - 12, y1 + 34), radius=5, fill=pill_bg)
+    draw.text((x2 - 12 - pw // 2, y1 + 23), role_lbl, font=font_badge, fill=pill_fg, anchor="mm")
+
+    draw.text((x1 + 54, y1 + 16), clean_word_fit(node.label or "", 28), font=font_title, fill=(248, 250, 252))
+    sub_y = y1 + 48
+    wrap_cols = max(36, (x2 - x1 - 28) // 8)
+    for line in textwrap.wrap(clean_word_fit(node.sublabel or "", 88), width=wrap_cols)[:2]:
+        if sub_y + 14 <= y2 - 6:
+            draw.text((x1 + 16, sub_y), line, font=font_sub, fill=(203, 213, 225))
+            sub_y += 18
+
+
+def render_dual_reality_visual(
+    diagram: VisualDiagram,
+    tags: list[str],
+    output_path: Path,
+) -> None:
+    """Render a 1200x627 Side-by-Side Exposed vs. Hardened comparison visual."""
+    img, draw, theme, fonts = _init_linkedin_canvas(diagram, "EXPOSED VS. HARDENED", "Security Comparison")
+    nodes, edges = _pad_nodes(diagram)
+
+    # Left Risk Panel vs Right Defense Panel
+    draw.rounded_rectangle((48, 128, 566, 378), radius=12, fill=(30, 12, 22), outline=(239, 68, 68), width=2)
+    draw.text((70, 142), "BEFORE: EXPOSED RISK PATH", font=fonts["pill"], fill=(248, 113, 113))
+    draw.rounded_rectangle((634, 128, 1152, 378), radius=12, fill=(8, 34, 34), outline=(16, 185, 129), width=2)
+    draw.text((656, 142), "AFTER: CONTROLLED HARDENING", font=fonts["pill"], fill=(52, 211, 153))
+
+    boxes = [
+        ((66, 170, 548, 264), nodes[0]),
+        ((66, 274, 548, 368), nodes[1]),
+        ((652, 170, 1134, 264), nodes[2]),
+        ((652, 274, 1134, 368), nodes[3]),
+    ]
+    for rect, node in boxes:
+        _draw_wide_node_card(draw, rect, node, fonts["edge"], fonts["node_title"], fonts["node_sub"])
+
+    _draw_arrow_line(draw, 568, 252, 632, 252, theme["accent"])
+    _draw_edge_pill(draw, 600, 224, edges[1] or "mitigate", fonts["edge"], (15, 23, 42), (248, 250, 252), theme["accent"])
+
+    steps = list(diagram.defense_steps[:3]) or ["Confirm Exposure", "Apply Hardening", "Validate Logs"]
+    _draw_defense_panel(
+        draw,
+        (48, 396, 1152, 554),
+        "SECURITY CONTROL CHECKLIST",
+        diagram.defense_banner,
+        steps,
+        fonts["hdr"],
+        fonts["node_sub"],
+        fonts["step"],
+        horizontal=True,
+    )
+    _draw_linkedin_footer(draw, theme, tags, fonts["footer"])
+    img.save(output_path, format="PNG", optimize=True)
+
+
+def render_matrix_xray_visual(
+    diagram: VisualDiagram,
+    tags: list[str],
+    output_path: Path,
+) -> None:
+    """Render a 1200x627 2x2 Threat & Blast-Radius X-Ray Grid."""
+    img, draw, theme, fonts = _init_linkedin_canvas(diagram, "ARCHITECTURE X-RAY", "Threat & Blast Radius")
+    nodes, edges = _pad_nodes(diagram)
+
+    quads = [
+        (48, 128, 564, 246),
+        (636, 128, 1152, 246),
+        (48, 266, 564, 384),
+        (636, 266, 1152, 384),
+    ]
+    for rect, node in zip(quads, nodes):
+        _draw_wide_node_card(draw, rect, node, fonts["edge"], fonts["node_title"], fonts["node_sub"])
+
+    _draw_arrow_line(draw, 566, 187, 634, 187, theme["accent"])
+    _draw_edge_pill(draw, 600, 160, edges[0], fonts["edge"], (15, 23, 42), (248, 250, 252), theme["accent"])
+    _draw_arrow_line(draw, 566, 325, 634, 325, theme["accent"])
+    _draw_edge_pill(draw, 600, 298, edges[2], fonts["edge"], (15, 23, 42), (248, 250, 252), theme["accent"])
+
+    steps = list(diagram.defense_steps[:3]) or ["Audit Scope", "Patch Core Asset", "Enable Telemetry"]
+    _draw_defense_panel(
+        draw,
+        (48, 400, 1152, 554),
+        "PRIORITY REMEDIATION SEQUENCE",
+        diagram.defense_banner,
+        steps,
+        fonts["hdr"],
+        fonts["node_sub"],
+        fonts["step"],
+        horizontal=True,
+    )
+    _draw_linkedin_footer(draw, theme, tags, fonts["footer"])
     img.save(output_path, format="PNG", optimize=True)
 
 
@@ -288,11 +431,16 @@ def render_linkedin_visual(
     draft: LinkedInPostDraft,
     output_path: Path,
 ) -> Path:
-    """Render a LinkedIn-optimal 1200x627 concept visual for the post."""
+    """Render a LinkedIn-optimal 1200x627 concept visual across varied layout renderers."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     normalized = _normalize_visual_diagram(category_key, draft.visual_diagram)
-    if category_key == "tools_ai_kali" and (normalized.diagram_layout or "").lower() == "tool_blueprint":
+    layout = (normalized.diagram_layout or "").lower().strip()
+    if category_key == "tools_ai_kali" and layout in ("tool_blueprint", ""):
         render_tool_blueprint_visual(normalized, draft.hashtags, output_path)
+    elif layout == "dual_reality":
+        render_dual_reality_visual(normalized, draft.hashtags, output_path)
+    elif layout in ("blast_radius", "stack_xray"):
+        render_matrix_xray_visual(normalized, draft.hashtags, output_path)
     else:
         generate_visual_explainer_cover(normalized, draft.hashtags, output_path)
 

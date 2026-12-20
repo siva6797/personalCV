@@ -35,6 +35,7 @@ from linkedin_db import (
     compute_recommended_schedule,
     default_analytics,
     extract_cves,
+    import_analytics_csv,
     load_json,
     make_topic_id,
     now_ist,
@@ -54,6 +55,7 @@ from linkedin_qa import (
     render_linkedin_visual,
 )
 from linkedin_research import collect_category_research
+from notify_alerts import send_failure_alert
 from share_to_linkedin import (
     DEFAULT_LINKEDIN_VERSION,
     DEFAULT_SITE_URL,
@@ -149,7 +151,7 @@ STRICT WRITING & ACCURACY RULES:
 6. Output **5 focused hashtags** following this category mix: {hashtag_guidance}. Cite 1 to 3 exact verified source URLs in `references`.
 7. Recommend IST time `{recommended_hhmm}`.
 8. Populate `visual_diagram` so the `1200x627` diagram visually explains THIS exact topic:
-   - Choose `diagram_layout`: `kill_chain`, `blast_radius`, `stack_xray`, `dual_reality`, `reverse_takeover`, or `tool_blueprint` (use `tool_blueprint` for Post 3).
+   - Choose `diagram_layout` cleanly for feed variety (`dual_reality` for risk-vs-hardening comparisons, `blast_radius` or `stack_xray` for 2x2 vulnerability/blast-radius grids, `kill_chain` for sequential attacks, `tool_blueprint` for Post 3). Preferred layout hint for Slot {slot} today: `{"tool_blueprint" if slot == 3 else ("dual_reality" if slot == 1 else "blast_radius")}`.
    - Provide 4 concise, accurately spelled `nodes`, 3 crisp `edge_labels` (max 9 chars each), `defense_banner`, and 3 `defense_steps`.
 """
 
@@ -212,7 +214,11 @@ def run_research_and_generate(
     db_path = repo_root / "data" / "linkedin_content_db.json"
     analytics_path = repo_root / "data" / "linkedin_analytics.json"
     db = seed_baseline_database(repo_root)
-    analytics = load_json(analytics_path, default_analytics())
+    analytics, imported_metrics = import_analytics_csv(repo_root)
+    if imported_metrics:
+        print(f"[info] Imported {imported_metrics} new LinkedIn analytics rows and refined schedule.")
+    if not analytics:
+        analytics = load_json(analytics_path, default_analytics())
 
     today_ist = now_ist().date()
     today_str = today_ist.isoformat()
@@ -326,6 +332,7 @@ def run_research_and_generate(
             if slot == 2 and cves_found:
                 cat_tags = [re.sub(r"[^A-Za-z0-9#]", "", cves_found[0])] + cat_tags[:4]
 
+            offline_layout = "tool_blueprint" if slot == 3 else ("dual_reality" if slot == 1 else "blast_radius")
             draft = LinkedInPostDraft(
                 headline=clean_title,
                 opening_hook=clean_word_fit(hook, 195),
@@ -345,7 +352,7 @@ def run_research_and_generate(
                 tool_names=[top["tool_name"]] if top.get("tool_name") else [],
                 keywords=sorted(tokenize_keywords(raw_title))[:8],
                 visual_diagram=VisualDiagram(
-                    diagram_layout="tool_blueprint" if slot == 3 else "kill_chain",
+                    diagram_layout=offline_layout,
                     affected_layer=CATEGORY_BADGES.get(cat_key, "CYBERSECURITY"),
                     diagram_title=clean_word_fit(raw_title, 54),
                     theme_accent="cyan" if slot == 1 else ("crimson" if slot == 2 else "emerald"),
@@ -436,6 +443,13 @@ def run_research_and_generate(
     db["last_updated_ist"] = now_ist_iso()
     if not dry_run:
         save_json(db_path, db)
+        blocked_today = [
+            f"Slot {p.get('slot')}: {p.get('headline')} ({'; '.join((p.get('scores') or {}).get('blocking_reasons', []))})"
+            for p in db.get("posts", [])
+            if p.get("research_date") == today_str and p.get("status") == "Revision Required"
+        ]
+        if blocked_today:
+            send_failure_alert("LinkedIn Content QA Blocked Posts", blocked_today)
     else:
         save_json(repo_root / "reports" / "sample_preview" / "sample_db.json", db)
 
@@ -446,7 +460,10 @@ def run_research_and_generate(
 def _publish_single_linkedin(record: dict, repo_root: Path) -> tuple[bool, str, str | None, str]:
     """Publish one approved post to LinkedIn API or Make webhook. Returns (ok, method, post_url, msg)."""
     access_token = os.environ.get("LINKEDIN_ACCESS_TOKEN", "").strip()
-    webhook_url = os.environ.get("LINKEDIN_WEBHOOK_URL", "").strip()
+    webhook_url = (
+        os.environ.get("LINKEDIN_ENGINE_WEBHOOK_URL", "").strip()
+        or os.environ.get("LINKEDIN_WEBHOOK_URL", "").strip()
+    )
     img_abs = repo_root / record["image_path"]
     body = record["formatted_post"]
 
@@ -495,6 +512,9 @@ def _publish_single_linkedin(record: dict, repo_root: Path) -> tuple[bool, str, 
         if record.get("image_url"):
             wait_for_live_url(record["image_url"], timeout_seconds=120)
         payload = {
+            "source_pipeline": "linkedin_content_engine",
+            "post_type": "image",
+            "image_only": True,
             "topic_id": record["topic_id"],
             "category": record["category_label"],
             "title": record["headline"],
@@ -582,6 +602,13 @@ def run_publish(repo_root: Path, slot_arg: str, dry_run: bool = False) -> int:
         db["last_updated_ist"] = now_ist_iso()
         save_json(db_path, db)
         save_json(analytics_path, analytics)
+        if failures:
+            failed_lines = [
+                f"Slot {p.get('slot')}: {p.get('headline')} ({p.get('audit_log', ['failed'])[-1]})"
+                for p in db.get("posts", [])
+                if p.get("research_date") == today_str and p.get("status") == "Publishing Failed"
+            ]
+            send_failure_alert("LinkedIn Scheduled Publishing Failed", failed_lines or [f"{failures} slot(s) failed."])
     render_dashboard_files(repo_root, db, analytics, dry_run=dry_run)
     return 1 if failures else 0
 
@@ -591,14 +618,20 @@ def run_verify_and_dashboard(repo_root: Path) -> int:
     db_path = repo_root / "data" / "linkedin_content_db.json"
     analytics_path = repo_root / "data" / "linkedin_analytics.json"
     db = seed_baseline_database(repo_root)
-    analytics = load_json(analytics_path, default_analytics())
+    analytics, imported_metrics = import_analytics_csv(repo_root)
+    if imported_metrics:
+        print(f"[info] Imported {imported_metrics} new LinkedIn analytics rows during verify.")
+    if not analytics:
+        analytics = load_json(analytics_path, default_analytics())
 
     today_str = now_ist().date().isoformat()
     today_posts = [p for p in db.get("posts", []) if p.get("research_date") == today_str and p.get("slot") in (1, 2, 3)]
     issues = 0
+    issue_lines: list[str] = []
     for p in today_posts:
         if p.get("status") in ("Publishing Failed", "Revision Required"):
             issues += 1
+            issue_lines.append(f"Slot {p.get('slot')} ({p.get('status')}): {p.get('headline')}")
         elif p.get("status") == "Published Successfully":
             # Verify LinkedIn URL if direct API provided one
             url = p.get("linkedin_post_url")
@@ -611,6 +644,8 @@ def run_verify_and_dashboard(repo_root: Path) -> int:
 
     save_json(db_path, db)
     render_dashboard_files(repo_root, db, analytics, dry_run=False)
+    if issue_lines:
+        send_failure_alert(f"LinkedIn Daily Verification Alert ({today_str} IST)", issue_lines)
     return 1 if issues else 0
 
 
@@ -765,10 +800,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", type=str, default=os.environ.get("SITE_BASE_URL", DEFAULT_SITE_URL))
     parser.add_argument(
         "--mode",
-        choices=["research-and-generate", "publish", "verify", "dashboard", "test-sample"],
+        choices=["research-and-generate", "publish", "verify", "dashboard", "test-sample", "import-analytics"],
         required=True,
     )
     parser.add_argument("--slot", type=str, default="due", help="1, 2, 3, or due (for publish mode).")
+    parser.add_argument("--metrics-csv", type=Path, default=None, help="CSV path for import-analytics mode.")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     return parser.parse_args()
@@ -785,6 +821,10 @@ def main() -> int:
         return run_publish(repo_root, args.slot, dry_run=args.dry_run)
     if args.mode == "verify":
         return run_verify_and_dashboard(repo_root)
+    if args.mode == "import-analytics":
+        analytics, count = import_analytics_csv(repo_root, csv_path=args.metrics_csv)
+        print(f"[ok] Imported {count} analytics row(s). Refined slots: {analytics.get('recommended_slots')}")
+        return 0
     if args.mode == "dashboard":
         db = seed_baseline_database(repo_root)
         analytics = load_json(repo_root / "data" / "linkedin_analytics.json", default_analytics())

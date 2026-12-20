@@ -13,6 +13,8 @@ Supports official APIs and webhook bridges independently per platform:
 from __future__ import annotations
 
 import argparse
+import datetime as dt
+import json
 import os
 import re
 import sys
@@ -279,13 +281,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", type=str, default=os.environ.get("SITE_BASE_URL", DEFAULT_SITE_URL))
     parser.add_argument("--platforms", type=str, default="all", help="Comma-separated: linkedin,x,whatsapp or all.")
     parser.add_argument("--wait-seconds", type=int, default=180)
+    parser.add_argument("--force-share", action="store_true", help="Share even if already recorded in social_ledger.json.")
     parser.add_argument("--dry-run", action="store_true", help="Print formatted messages without posting.")
     return parser.parse_args()
 
 
+def load_ledger(ledger_path: Path) -> dict:
+    """Load persisted distribution ledger mapping post folder -> platform timestamps."""
+    if not ledger_path.is_file():
+        return {}
+    try:
+        data = json.loads(ledger_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_ledger(ledger_path: Path, ledger: dict) -> None:
+    """Persist distribution ledger cleanly sorted."""
+    ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     args = parse_args()
-    posts_dir = args.repo_root.resolve() / "content" / "post"
+    repo_root = args.repo_root.resolve()
+    posts_dir = repo_root / "content" / "post"
     post_dir = args.post_dir.resolve() if args.post_dir else find_latest_post_dir(posts_dir)
 
     if not post_dir or not (post_dir / "index.md").is_file():
@@ -311,6 +332,19 @@ def main() -> int:
             print("\n=== WHATSAPP ===\n" + build_whatsapp_text(post))
         return 0
 
+    ledger_path = repo_root / "data" / "social_ledger.json"
+    ledger = load_ledger(ledger_path)
+    slug_key = post_dir.name
+    existing_entry = ledger.get(slug_key, {})
+
+    pending = [
+        name for name in selected
+        if args.force_share or not existing_entry.get(name)
+    ]
+    if not pending:
+        print(f"[info] {slug_key} already distributed for {selected}; skipping (use --force-share to resend).")
+        return 0
+
     if args.wait_seconds > 0:
         wait_for_live_url(post["url"], timeout_seconds=args.wait_seconds)
 
@@ -320,7 +354,10 @@ def main() -> int:
         "whatsapp": share_whatsapp,
     }
     failures = 0
-    for name in selected:
+    now_iso = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    updated_ledger = False
+
+    for name in pending:
         fn = handlers.get(name)
         if not fn:
             print(f"[warn] Unknown platform '{name}'; skipping.", file=sys.stderr)
@@ -328,9 +365,16 @@ def main() -> int:
         try:
             status = fn(post)
             print(f"[{name}] {status}")
+            if status == "ok":
+                ledger.setdefault(slug_key, {})[name] = now_iso
+                updated_ledger = True
         except Exception as exc:
             failures += 1
             print(f"[error] [{name}] distribution failed: {exc}", file=sys.stderr)
+
+    if updated_ledger:
+        save_ledger(ledger_path, ledger)
+        print(f"[ok] Updated social ledger: {ledger_path}")
 
     return 1 if failures else 0
 

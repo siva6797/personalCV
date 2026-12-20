@@ -1,0 +1,117 @@
+name: Daily Automation Review & Self-Heal
+
+on:
+  schedule:
+    # 14:23 UTC = 7:53 PM IST (verifies and heals any missed post, Netlify deploy, or social share)
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+    inputs:
+      heal:
+        description: 'Auto-heal missed posts, Netlify deploy, and unshared social posts'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-ai-post
+  cancel-in-progress: false
+
+jobs:
+  daily-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r scripts/requirements.txt
+
+      - name: Generate missing daily post if needed
+        id: recover_post
+        if: inputs.heal != false
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' }}
+        run: |
+          python scripts/generate_daily_post.py
+
+      - name: Commit and push recovered post
+        id: push_recovered
+        if: inputs.heal != false
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/post/
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "content(post): recovered daily cybersecurity brief ($(date -u +%Y-%m-%d))"
+            git pull --rebase origin main
+            git push origin main
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Netlify if post recovered
+        if: steps.push_recovered.outputs.pushed == 'true'
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
+            curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
+          fi
+
+      - name: Run Daily Review & Self-Heal Audit
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
+          LINKEDIN_WEBHOOK_URL: ${{ secrets.LINKEDIN_WEBHOOK_URL }}
+          LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION || '202610' }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          X_WEBHOOK_URL: ${{ secrets.X_WEBHOOK_URL }}
+          WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
+          WHATSAPP_GATEWAY_TOKEN: ${{ secrets.WHATSAPP_GATEWAY_TOKEN }}
+          WHATSAPP_TARGET_JID: ${{ secrets.WHATSAPP_TARGET_JID }}
+          WHATSAPP_GATEWAY_TYPE: ${{ vars.WHATSAPP_GATEWAY_TYPE || 'whapi' }}
+          WHATSAPP_CLOUD_TOKEN: ${{ secrets.WHATSAPP_CLOUD_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_RECIPIENT: ${{ secrets.WHATSAPP_RECIPIENT }}
+          WHATSAPP_WEBHOOK_URL: ${{ secrets.WHATSAPP_WEBHOOK_URL }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://securewithsiva.website' }}
+          DO_HEAL: ${{ inputs.heal != false }}
+        run: |
+          if [ "$DO_HEAL" = "true" ]; then
+            python scripts/daily_review.py --heal
+          else
+            python scripts/daily_review.py
+          fi
+
+      - name: Persist updated social ledger
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/social_ledger.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(social): sync distribution ledger from daily review [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi

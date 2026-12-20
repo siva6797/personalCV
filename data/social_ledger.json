@@ -1,0 +1,35 @@
+{
+  "2026-12-12-unpacking-cve-2026-140097-vite-escaping-flaw": {
+    "linkedin": "seeded"
+  },
+  "2026-12-13-ledger-hardware-wallet-signing-flaw-crypto-security": {
+    "linkedin": "seeded"
+  },
+  "2026-12-14-cve-2026-136858-jetbrains-teamcity-build-agent-takeover": {
+    "linkedin": "seeded"
+  },
+  "2026-12-15-defending-against-nemesiis-aspnet-worm-cve-2026-142748": {
+    "linkedin": "seeded"
+  },
+  "2026-12-16-bex-supply-chain-attack-github-actions-logs": {
+    "linkedin": "seeded"
+  },
+  "2026-12-16-germany-bsi-keenadu-android-backdoor-alert": {
+    "linkedin": "seeded"
+  },
+  "2026-12-16-julia-ci-breach-aws-keys-pypi-tokens": {
+    "linkedin": "seeded"
+  },
+  "2026-12-16-redis-maintainers-github-hijack-signing-keys": {
+    "linkedin": "seeded"
+  },
+  "2026-12-16-unpacking-cisco-asa-ftd-cve-2026-131524-rce": {
+    "linkedin": "2026-12-19T06:00:00Z"
+  },
+  "2026-12-17-unpacking-2026-php-critical-security-release-apache-rce": {
+    "linkedin": "2026-12-17T18:36:00Z"
+  },
+  "2026-12-18-1password-hack-fake-job-interview-developer-token": {
+    "linkedin": "2026-12-18T18:20:00Z"
+  }
+}

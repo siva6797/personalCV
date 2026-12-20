@@ -149,6 +149,11 @@ jobs:
             echo "NETLIFY_BUILD_HOOK secret not configured; skipping deploy trigger."
           fi
 
+      - name: Notify Telegram on workflow crash
+        if: failure()
+        run: |
+          python -c "import sys; sys.path.insert(0, 'scripts'); import notify_alerts; notify_alerts.send_notification('LinkedIn Engine Workflow Failed', ['Run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}', 'Stage: ${{ steps.stage.outputs.mode }}'])"
+
       - name: Enforce pipeline exit status after state persistence
         if: always() && steps.engine.outcome == 'failure'
         run: |

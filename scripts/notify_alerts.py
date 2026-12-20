@@ -14,8 +14,8 @@ import sys
 import requests
 
 
-def send_failure_alert(title: str, lines: list[str]) -> bool:
-    """Dispatch a concise failure alert to configured notification channel(s)."""
+def send_notification(title: str, lines: list[str]) -> bool:
+    """Dispatch a concise status/completion/failure notification to configured channels."""
     webhook_url = os.environ.get("ALERT_WEBHOOK_URL", "").strip()
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -36,11 +36,11 @@ def send_failure_alert(title: str, lines: list[str]) -> bool:
             resp = requests.post(webhook_url, json=payload, timeout=15)
             if 200 <= resp.status_code < 300:
                 sent = True
-                print("[ok] Dispatched alert notification to ALERT_WEBHOOK_URL.")
+                print("[ok] Dispatched notification to ALERT_WEBHOOK_URL.")
             else:
                 print(f"[warn] Alert webhook returned HTTP {resp.status_code}", file=sys.stderr)
         except Exception as exc:
-            print(f"[warn] Failed to send webhook alert: {exc}", file=sys.stderr)
+            print(f"[warn] Failed to send webhook notification: {exc}", file=sys.stderr)
 
     if tg_token and tg_chat:
         try:
@@ -63,3 +63,8 @@ def send_failure_alert(title: str, lines: list[str]) -> bool:
             print(f"[warn] Failed to send Telegram alert: {exc}", file=sys.stderr)
 
     return sent
+
+
+def send_failure_alert(title: str, lines: list[str]) -> bool:
+    """Backward-compatible alias for failure notifications."""
+    return send_notification(title, lines)

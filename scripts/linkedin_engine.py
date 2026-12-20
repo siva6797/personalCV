@@ -55,7 +55,7 @@ from linkedin_qa import (
     render_linkedin_visual,
 )
 from linkedin_research import collect_category_research
-from notify_alerts import send_failure_alert
+from notify_alerts import send_failure_alert, send_notification
 from share_to_linkedin import (
     DEFAULT_LINKEDIN_VERSION,
     DEFAULT_SITE_URL,
@@ -441,6 +441,11 @@ def run_research_and_generate(
         print(f"[ok] Slot {slot} ({cat_key}): {final_status} | Score {qa_result['total_score']}/100 | {draft.headline}")
 
     db["last_updated_ist"] = now_ist_iso()
+    today_summary = [
+        f"Slot {p.get('slot')}: {p.get('status')} | {(p.get('scores') or {}).get('total_score', 0)}/100 | {clean_word_fit(p.get('headline', ''), 70)}"
+        for p in sorted(db.get("posts", []), key=lambda x: int(x.get("slot", 9)))
+        if p.get("research_date") == today_str and p.get("slot") in (1, 2, 3)
+    ]
     if not dry_run:
         save_json(db_path, db)
         blocked_today = [
@@ -449,9 +454,13 @@ def run_research_and_generate(
             if p.get("research_date") == today_str and p.get("status") == "Revision Required"
         ]
         if blocked_today:
-            send_failure_alert("LinkedIn Content QA Blocked Posts", blocked_today)
+            send_failure_alert(f"LinkedIn Content QA Blocked ({today_str} IST)", blocked_today)
+        elif today_summary:
+            send_notification(f"LinkedIn Daily Content Ready ({today_str} IST)", today_summary)
     else:
         save_json(repo_root / "reports" / "sample_preview" / "sample_db.json", db)
+        if today_summary:
+            send_notification(f"LinkedIn Sample Test Completed ({today_str} IST)", today_summary)
 
     render_dashboard_files(repo_root, db, analytics, dry_run=dry_run)
     return 0
@@ -554,6 +563,7 @@ def run_publish(repo_root: Path, slot_arg: str, dry_run: bool = False) -> int:
     current_ist = now_ist()
     today_str = current_ist.date().isoformat()
     failures = 0
+    published_lines: list[str] = []
 
     for record in db.get("posts", []):
         if record.get("research_date") != today_str:
@@ -590,6 +600,9 @@ def run_publish(repo_root: Path, slot_arg: str, dry_run: bool = False) -> int:
             record.setdefault("audit_log", []).append(f"{ts} | {msg}")
             analytics["slot_performance"].setdefault(str(slot), {"posts": 0, "total_impressions": 0, "total_engagements": 0})
             analytics["slot_performance"][str(slot)]["posts"] += 1
+            published_lines.append(
+                f"Slot {slot}: {clean_word_fit(record['headline'], 65)} ({post_url or method})"
+            )
             print(f"[ok] Slot {slot}: {msg}")
         else:
             record["status"] = "Publishing Failed"
@@ -609,6 +622,10 @@ def run_publish(repo_root: Path, slot_arg: str, dry_run: bool = False) -> int:
                 if p.get("research_date") == today_str and p.get("status") == "Publishing Failed"
             ]
             send_failure_alert("LinkedIn Scheduled Publishing Failed", failed_lines or [f"{failures} slot(s) failed."])
+        elif published_lines:
+            send_notification(f"LinkedIn Post Published ({today_str} IST)", published_lines)
+        elif slot_arg != "due":
+            send_notification(f"LinkedIn Publish Check ({today_str} IST)", [f"No approved unposted entries due for slot={slot_arg}."])
     render_dashboard_files(repo_root, db, analytics, dry_run=dry_run)
     return 1 if failures else 0
 
@@ -625,10 +642,17 @@ def run_verify_and_dashboard(repo_root: Path) -> int:
         analytics = load_json(analytics_path, default_analytics())
 
     today_str = now_ist().date().isoformat()
-    today_posts = [p for p in db.get("posts", []) if p.get("research_date") == today_str and p.get("slot") in (1, 2, 3)]
+    today_posts = sorted(
+        [p for p in db.get("posts", []) if p.get("research_date") == today_str and p.get("slot") in (1, 2, 3)],
+        key=lambda x: int(x.get("slot", 9)),
+    )
     issues = 0
     issue_lines: list[str] = []
+    status_lines: list[str] = []
     for p in today_posts:
+        status_lines.append(
+            f"Slot {p.get('slot')}: {p.get('status')} | {clean_word_fit(p.get('headline', ''), 60)}"
+        )
         if p.get("status") in ("Publishing Failed", "Revision Required"):
             issues += 1
             issue_lines.append(f"Slot {p.get('slot')} ({p.get('status')}): {p.get('headline')}")
@@ -646,6 +670,11 @@ def run_verify_and_dashboard(repo_root: Path) -> int:
     render_dashboard_files(repo_root, db, analytics, dry_run=False)
     if issue_lines:
         send_failure_alert(f"LinkedIn Daily Verification Alert ({today_str} IST)", issue_lines)
+    else:
+        send_notification(
+            f"LinkedIn Daily Verification Summary ({today_str} IST)",
+            status_lines or ["No LinkedIn slots generated yet for today."],
+        )
     return 1 if issues else 0
 
 

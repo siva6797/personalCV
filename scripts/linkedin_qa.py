@@ -63,6 +63,12 @@ CATEGORY_BADGES = {
     "tools_ai_kali": "CYBER TOOLS & AI",
 }
 
+CATEGORY_DEFAULT_HASHTAGS = {
+    "trending_cyber_tech": ["#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ZeroTrust"],
+    "vulnerabilities_cve_research": ["#CyberSecurity", "#VulnerabilityManagement", "#ThreatIntel", "#AppSec", "#IncidentResponse"],
+    "tools_ai_kali": ["#CyberSecurity", "#AISecurity", "#EthicalHacking", "#KaliLinux", "#PenTesting"],
+}
+
 
 def clean_word_fit(text: str, max_chars: int) -> str:
     """Truncate text cleanly on a word boundary without chopping words mid-token."""
@@ -83,15 +89,17 @@ class LinkedInPostDraft(BaseModel):
     """Structured LinkedIn post tailored to one of the 3 daily categories."""
 
     headline: str = Field(description="Concise LinkedIn post headline.")
-    opening_hook: str = Field(description="1-2 sentence scroll-stopping professional hook.")
+    opening_hook: str = Field(
+        description="90-200 character scroll-stopping opening hook designed to fit above LinkedIn's 'See more' fold."
+    )
     main_content: str = Field(
         description="Structured technical explanation in short paragraphs and crisp bullet points."
     )
     practical_recommendations: str = Field(
-        description="Actionable engineering/security takeaways or mitigation/usage steps."
+        description="Actionable engineering/security takeaways plus a brief callout referencing the attached diagram."
     )
-    closing_question: str = Field(description="Engaging discussion question ending with '?'.")
-    hashtags: List[str] = Field(description="5 to 8 relevant LinkedIn hashtags (with or without #).")
+    closing_question: str = Field(description="Engaging 1-sentence discussion question ending with '?'.")
+    hashtags: List[str] = Field(description="5 focused, high-relevance LinkedIn hashtags tailored to this category.")
     references: List[ReferenceItem] = Field(
         description="1 to 4 verified source references from the research candidates."
     )
@@ -117,32 +125,50 @@ class QAReviewAI(BaseModel):
     revision_suggestions: List[str] = Field(description="Specific improvements to reach >= 90/100.")
 
 
-def format_linkedin_body(draft: LinkedInPostDraft) -> str:
-    """Render a clean, LinkedIn-ready post under LinkedIn's 3,000-character limit."""
-    tags = []
-    for raw in draft.hashtags[:8]:
+def format_linkedin_body(draft: LinkedInPostDraft, category_key: str = "") -> str:
+    """Render a clean, high-reach LinkedIn post under LinkedIn's 3,000-character limit."""
+    seen_tags: set[str] = set()
+    tags: list[str] = []
+
+    def _add_tag(raw: str) -> None:
         clean = re.sub(r"[^A-Za-z0-9]", "", raw)
-        if clean:
+        if clean and clean.lower() not in seen_tags and len(tags) < 5:
+            seen_tags.add(clean.lower())
             tags.append(f"#{clean}")
-    if len(tags) < 5:
-        for fallback in ("#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ThreatIntel"):
-            if fallback.lower() not in {t.lower() for t in tags} and len(tags) < 6:
-                tags.append(fallback)
+
+    # Prioritize exact CVE hashtag for vulnerability posts to capture high-intent search
+    if category_key == "vulnerabilities_cve_research" and draft.cve_ids:
+        _add_tag(draft.cve_ids[0])
+
+    for raw in draft.hashtags[:8]:
+        _add_tag(raw)
+
+    defaults = CATEGORY_DEFAULT_HASHTAGS.get(
+        category_key,
+        ["#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ThreatIntel"],
+    )
+    for fallback in defaults:
+        _add_tag(fallback)
 
     ref_lines = []
     for ref in draft.references[:3]:
         date_tag = f" ({ref.published_date})" if ref.published_date else ""
         ref_lines.append(f"• {ref.title}{date_tag}: {ref.url}")
 
+    body_check = f"{draft.opening_hook} {draft.main_content} {draft.practical_recommendations}".lower()
+    rec_text = draft.practical_recommendations.strip()
+    if not any(word in body_check for word in ("diagram", "visual", "blueprint", "chart", "below")):
+        rec_text = f"{rec_text}\n\nSave the architecture visual below for your team's security checklist."
+
     sections = [
         draft.opening_hook.strip(),
         draft.main_content.strip(),
-        draft.practical_recommendations.strip(),
+        rec_text,
         draft.closing_question.strip(),
     ]
     if ref_lines:
         sections.append("Sources:\n" + "\n".join(ref_lines))
-    sections.append(" ".join(tags[:8]))
+    sections.append(" ".join(tags[:5]))
 
     full_text = "\n\n".join(s for s in sections if s)
     if len(full_text) <= 2950:
@@ -353,7 +379,7 @@ def evaluate_post_qa(
     """Execute mandatory Levels 1-5 QA checks and compute score out of 100."""
     blocking_reasons: list[str] = []
     warnings: list[str] = []
-    body_text = format_linkedin_body(draft)
+    body_text = format_linkedin_body(draft, category_key=category_key)
     lower_body = body_text.lower()
 
     # Level 1: Technical Accuracy (30 pts) — deterministic CVE grounding + AI review
@@ -386,15 +412,19 @@ def evaluate_post_qa(
 
     # Level 3: LinkedIn Content Quality (15 pts deterministic checks)
     content_deductions = 0
-    if len(draft.opening_hook.strip()) < 25:
+    hook_len = len(draft.opening_hook.strip())
+    if hook_len < 25:
         content_deductions += 3
         warnings.append("Level 3: Opening hook is too short.")
+    elif hook_len > 220:
+        content_deductions += 1
+        warnings.append(f"Level 3: Opening hook ({hook_len} chars) exceeds 210-char LinkedIn 'See more' fold.")
     if not draft.closing_question.strip().endswith("?"):
         content_deductions += 2
         warnings.append("Level 3: Closing discussion prompt should end with '?'.")
-    if not (5 <= len(draft.hashtags) <= 8):
-        content_deductions += 2
-        warnings.append(f"Level 3: Expected 5-8 hashtags, got {len(draft.hashtags)}.")
+    if not (5 <= len(draft.hashtags) <= 6):
+        content_deductions += 1
+        warnings.append(f"Level 3: Prefer 5 focused LinkedIn hashtags (up to 6 max), got {len(draft.hashtags)}.")
     if any(cliche in lower_body for cliche in AI_CLICHES):
         content_deductions += 4
         warnings.append("Level 3: Detected generic AI-style phrasing.")

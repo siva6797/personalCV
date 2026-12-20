@@ -45,6 +45,7 @@ from linkedin_db import (
 )
 from linkedin_qa import (
     CATEGORY_BADGES,
+    CATEGORY_DEFAULT_HASHTAGS,
     LinkedInPostDraft,
     ReferenceItem,
     clean_word_fit,
@@ -123,7 +124,13 @@ def _build_post_prompt(
             + "\n"
         )
 
-    return f"""You are an expert Cybersecurity Content Strategist and LinkedIn Technical Writer.
+    hashtag_guidance = {
+        "trending_cyber_tech": "#CyberSecurity #InfoSec #CloudSecurity #DevSecOps #ZeroTrust (swap 1-2 for exact sub-domain like #AISecurity or #IdentitySecurity)",
+        "vulnerabilities_cve_research": "#CyberSecurity #VulnerabilityManagement #ThreatIntel #AppSec #IncidentResponse (include #CVE2026... tag without hyphens when a verified CVE applies)",
+        "tools_ai_kali": "#CyberSecurity #AISecurity #EthicalHacking #KaliLinux #PenTesting (or swap 1 for #OpenSourceSecurity / #SecOps)",
+    }.get(category_key, "#CyberSecurity #InfoSec #CloudSecurity #DevSecOps #ThreatIntel")
+
+    return f"""You are an expert Cybersecurity Content Strategist and LinkedIn Technical Writer optimizing reach across a 15,000+ cybersecurity network.
 
 {CATEGORY_INSTRUCTIONS[category_key]}
 {revision_block}
@@ -136,12 +143,14 @@ VERIFIED LIVE RESEARCH CANDIDATES:
 STRICT WRITING & ACCURACY RULES:
 1. NEVER invent CVE IDs, CVSS scores, affected versions, exploitation claims, or URLs. Use ONLY facts present in the verified candidates above.
 2. Write in a natural, authoritative, human-written LinkedIn voice. Avoid generic AI openers ("In today's digital landscape", "Delve into", "Buckle up", "Game-changer").
-3. Structure clearly: short paragraphs, scannable bullet points, strong 1-2 line opening hook, practical recommendations, and end with an engaging discussion question ending in `?`.
-4. Add 5 to 8 relevant hashtags and cite 1 to 3 exact source URLs (prefer 2+ corroborated sources whenever available in the candidate list).
-5. Recommend IST time `{recommended_hhmm}`.
-6. Populate `visual_diagram` so the `1200x627` diagram visually explains THIS exact topic:
+3. Win LinkedIn's 'See more' fold: keep `opening_hook` punchy and under 200 characters (1-2 sharp sentences with real operational stakes).
+4. Structure clearly: short paragraphs (1-3 lines), scannable `•` bullets, zero outbound URL clutter inside the main prose, and explicitly guide readers to look at/save the attached diagram in `practical_recommendations`.
+5. End with an engaging 1-sentence engineering discussion question ending in `?`.
+6. Output **5 focused hashtags** following this category mix: {hashtag_guidance}. Cite 1 to 3 exact verified source URLs in `references`.
+7. Recommend IST time `{recommended_hhmm}`.
+8. Populate `visual_diagram` so the `1200x627` diagram visually explains THIS exact topic:
    - Choose `diagram_layout`: `kill_chain`, `blast_radius`, `stack_xray`, `dual_reality`, `reverse_takeover`, or `tool_blueprint` (use `tool_blueprint` for Post 3).
-   - Provide 4 concise, accurately spelled `nodes`, 3 `edge_labels`, `defense_banner`, and 3 `defense_steps`.
+   - Provide 4 concise, accurately spelled `nodes`, 3 crisp `edge_labels` (max 9 chars each), `defense_banner`, and 3 `defense_steps`.
 """
 
 
@@ -313,18 +322,22 @@ def run_research_and_generate(
                 if extra_url and extra_url != top["url"]:
                     ref_items.append(ReferenceItem(title="Corroborating Coverage", url=extra_url, published_date=top.get("published_date", today_str)))
 
+            cat_tags = list(CATEGORY_DEFAULT_HASHTAGS.get(cat_key, ["#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ThreatIntel"]))
+            if slot == 2 and cves_found:
+                cat_tags = [re.sub(r"[^A-Za-z0-9#]", "", cves_found[0])] + cat_tags[:4]
+
             draft = LinkedInPostDraft(
                 headline=clean_title,
-                opening_hook=hook,
+                opening_hook=clean_word_fit(hook, 195),
                 main_content=(
                     f"{raw_summary}\n\n"
                     f"• Primary Source: {top['source']} ({top.get('published_date', today_str)})\n"
                     f"• Key Focus: {clean_title}\n"
                     "• Engineering Check: Confirm affected versions, privileges, and detection rules in your stack."
                 ),
-                practical_recommendations=rec,
+                practical_recommendations=f"{rec} Save the architecture visual below for your team's triage checklist.",
                 closing_question="Where did your team see the fastest detection gap closure this quarter?",
-                hashtags=["CyberSecurity", "InfoSec", "CloudSecurity", "DevSecOps", "ThreatIntel"],
+                hashtags=cat_tags,
                 references=ref_items,
                 visual_concept=f"Topic-aligned technical diagram for {clean_word_fit(raw_title, 54)}",
                 recommended_ist_time=rec_hhmm,
@@ -398,7 +411,7 @@ def run_research_and_generate(
             "headline": draft.headline,
             "title": draft.headline,
             "summary": draft.opening_hook,
-            "formatted_post": format_linkedin_body(draft),
+            "formatted_post": format_linkedin_body(draft, category_key=cat_key),
             "visual_concept": draft.visual_concept,
             "image_path": str(img_abs.relative_to(repo_root)).replace("\\", "/"),
             "image_url": img_url,

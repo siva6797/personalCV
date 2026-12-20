@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-20T12:58:38+05:30",
+  "last_updated_ist": "2026-12-20T16:12:57+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1568,6 +1568,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-20T12:58:38+05:30 | Seeded from repository baseline content/post/T-05-Dwaraka Dham travel blog"
+      ]
+    },
+    {
+      "topic_id": "2026-12-20-baseline-9d353b52",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking LiteLLM Proxy Flaws: Admin Takeover and AI Provider API Key Theft Explained",
+      "summary": "Recent security advisories reveal critical vulnerabilities in the open-source LiteLLM proxy, allowing unauthenticated or low-privileged callers to achieve full administrative control and harvest sensitive AI provider API keys. We break down the technical mechanics, how the flaw manifests, and how development teams can immediately secure their AI gateway pipelines.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "achieve",
+        "admin",
+        "administrative",
+        "advisories",
+        "allowing",
+        "api",
+        "break",
+        "callers",
+        "can",
+        "control",
+        "critical",
+        "development",
+        "down",
+        "explained",
+        "flaw",
+        "flaws",
+        "full",
+        "gateway",
+        "harvest",
+        "immediately",
+        "key",
+        "keys",
+        "litellm",
+        "low"
+      ],
+      "research_date": "2026-12-20",
+      "creation_date": "2026-12-20",
+      "status": "Published Successfully",
+      "linkedin_post_url": null,
+      "published_at": "2026-12-20T07:11:54Z",
+      "source_folder": "2026-12-20-unpacking-litellm-proxy-flaws-admin-takeover-key-theft",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-20T16:12:57+05:30 | Synced from repository blog content/post/2026-12-20-unpacking-litellm-proxy-flaws-admin-takeover-key-theft"
       ]
     }
   ]

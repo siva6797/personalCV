@@ -53,7 +53,12 @@ def send_failure_alert(title: str, lines: list[str]) -> bool:
                 sent = True
                 print("[ok] Dispatched alert notification to Telegram.")
             else:
-                print(f"[warn] Telegram alert returned HTTP {resp.status_code}", file=sys.stderr)
+                try:
+                    desc = (resp.json() or {}).get("description", "")
+                except Exception:
+                    desc = ""
+                detail = f" ({desc})" if desc else ""
+                print(f"[warn] Telegram alert returned HTTP {resp.status_code}{detail}", file=sys.stderr)
         except Exception as exc:
             print(f"[warn] Failed to send Telegram alert: {exc}", file=sys.stderr)
 

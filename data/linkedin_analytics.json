@@ -1,0 +1,35 @@
+{
+  "timezone": "Asia/Kolkata (IST, UTC+5:30)",
+  "analytics_api_available": false,
+  "analytics_note": "Live LinkedIn profile impression/engagement APIs (r_member_postAnalytics) require restricted LinkedIn Partner permissions or manual analytics import. Initial schedule uses IST + US/EU overlap spacing and updates automatically if metrics are recorded.",
+  "recommended_slots": {
+    "weekday": {
+      "1": "09:00",
+      "2": "14:00",
+      "3": "19:30"
+    },
+    "weekend": {
+      "1": "10:00",
+      "2": "15:00",
+      "3": "20:00"
+    }
+  },
+  "slot_performance": {
+    "1": {
+      "posts": 0,
+      "total_impressions": 0,
+      "total_engagements": 0
+    },
+    "2": {
+      "posts": 0,
+      "total_impressions": 0,
+      "total_engagements": 0
+    },
+    "3": {
+      "posts": 0,
+      "total_impressions": 0,
+      "total_engagements": 0
+    }
+  },
+  "last_refined": null
+}

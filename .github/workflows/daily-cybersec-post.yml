@@ -10,6 +10,14 @@ on:
     - cron: '23 11 * * *'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'What to run (generate_and_share creates new blog + shares to LinkedIn)'
+        required: true
+        default: 'generate_and_share'
+        type: choice
+        options:
+          - generate_and_share
+          - share_existing_only
       slot:
         description: 'Slot to run (auto by IST clock, or force 1=7:30AM, 2=12:30PM, 3=5:00PM)'
         required: true
@@ -27,11 +35,6 @@ on:
         type: string
       force:
         description: 'Generate even if this slot already exists for today (IST)'
-        required: false
-        default: false
-        type: boolean
-      share_latest:
-        description: 'Skip generation and share the latest existing post to LinkedIn, X, and WhatsApp'
         required: false
         default: false
         type: boolean
@@ -91,7 +94,7 @@ jobs:
 
       - name: Generate daily cybersecurity blog & cover diagram
         id: generate
-        if: inputs.share_latest != true
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'share_existing_only'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
@@ -111,7 +114,7 @@ jobs:
 
       - name: Commit and push new post + history DB
         id: git_push
-        if: inputs.share_latest != true
+        if: github.event_name != 'workflow_dispatch' || inputs.mode != 'share_existing_only'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -140,7 +143,7 @@ jobs:
 
       - name: Distribute post simultaneously to LinkedIn, X, and WhatsApp
         id: social
-        if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true
+        if: steps.git_push.outputs.pushed == 'true' || inputs.mode == 'share_existing_only'
         env:
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
@@ -170,7 +173,7 @@ jobs:
           python scripts/distribute_social.py "${args[@]}"
 
       - name: Commit social distribution ledger
-        if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true
+        if: steps.git_push.outputs.pushed == 'true' || inputs.mode == 'share_existing_only'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -182,7 +185,7 @@ jobs:
           fi
 
       - name: Notify Telegram on blog & LinkedIn publish
-        if: always() && (steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true || failure())
+        if: always() && (steps.git_push.outputs.pushed == 'true' || inputs.mode == 'share_existing_only' || failure())
         env:
           POST_SLOT: ${{ steps.generate.outputs.slot || steps.resolve_slot.outputs.slot }}
           POST_TITLE: ${{ steps.generate.outputs.post_title }}

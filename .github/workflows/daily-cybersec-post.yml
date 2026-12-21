@@ -1,18 +1,32 @@
-name: Daily AI Cybersecurity Post
+name: Daily AI Cybersecurity Post (3 Slots IST)
 
 on:
   schedule:
-    # 11:17 UTC = 4:47 PM IST (off-peak minute to avoid :00/:30 GitHub cron queue delays)
-    - cron: '17 11 * * *'
+    # Slot 1 — 07:30 AM IST target (01:53 UTC = 07:23 AM IST off-peak minute for less queue lag)
+    - cron: '53 1 * * *'
+    # Slot 2 — 12:30 PM IST target (06:53 UTC = 12:23 PM IST off-peak minute)
+    - cron: '53 6 * * *'
+    # Slot 3 — 05:00 PM IST target (11:23 UTC = 04:53 PM IST off-peak minute)
+    - cron: '23 11 * * *'
   workflow_dispatch:
     inputs:
+      slot:
+        description: 'Slot to run (auto by IST clock, or force 1=7:30AM, 2=12:30PM, 3=5:00PM)'
+        required: true
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - '1'
+          - '2'
+          - '3'
       topic:
         description: 'Optional custom cybersecurity topic (leave blank for auto-trending)'
         required: false
         default: ''
         type: string
       force:
-        description: 'Generate even if a post already exists for today (UTC)'
+        description: 'Generate even if this slot already exists for today (IST)'
         required: false
         default: false
         type: boolean
@@ -38,6 +52,11 @@ concurrency:
 jobs:
   generate-and-publish:
     runs-on: ubuntu-latest
+    env:
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -56,7 +75,21 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
 
-      - name: Generate daily cybersecurity post & cover image
+      - name: Resolve target IST slot
+        id: resolve_slot
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "53 1 * * *") echo "slot=1" >> "$GITHUB_OUTPUT" ;;
+              "53 6 * * *") echo "slot=2" >> "$GITHUB_OUTPUT" ;;
+              "23 11 * * *") echo "slot=3" >> "$GITHUB_OUTPUT" ;;
+              *) echo "slot=auto" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
+
+      - name: Generate daily cybersecurity blog & cover diagram
         id: generate
         if: inputs.share_latest != true
         env:
@@ -65,8 +98,9 @@ jobs:
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' }}
           INPUT_TOPIC: ${{ inputs.topic }}
           INPUT_FORCE: ${{ inputs.force }}
+          TARGET_SLOT: ${{ steps.resolve_slot.outputs.slot }}
         run: |
-          args=()
+          args=(--slot "$TARGET_SLOT")
           if [ -n "$INPUT_TOPIC" ]; then
             args+=(--topic "$INPUT_TOPIC")
           fi
@@ -75,18 +109,18 @@ jobs:
           fi
           python scripts/generate_daily_post.py "${args[@]}"
 
-      - name: Commit and push new post
+      - name: Commit and push new post + history DB
         id: git_push
         if: inputs.share_latest != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/post/
+          git add content/post/ data/linkedin_content_db.json
           if git diff --cached --quiet; then
             echo "pushed=false" >> "$GITHUB_OUTPUT"
             echo "No new post generated."
           else
-            git commit -m "content(post): automated daily cybersecurity brief ($(date -u +%Y-%m-%d))"
+            git commit -m "content(post): automated cybersecurity brief Slot ${{ steps.generate.outputs.slot || steps.resolve_slot.outputs.slot }} ($(TZ=Asia/Kolkata date +%Y-%m-%d))"
             git pull --rebase origin main
             git push origin main
             echo "pushed=true" >> "$GITHUB_OUTPUT"
@@ -104,21 +138,19 @@ jobs:
             echo "[warn] NETLIFY_BUILD_HOOK secret not set; Netlify may not rebuild bot commits automatically."
           fi
 
-      - name: Distribute post to LinkedIn, X, and WhatsApp
+      - name: Distribute post simultaneously to LinkedIn, X, and WhatsApp
+        id: social
         if: steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true
         env:
-          # LinkedIn
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
           LINKEDIN_WEBHOOK_URL: ${{ secrets.LINKEDIN_WEBHOOK_URL }}
           LINKEDIN_API_VERSION: ${{ vars.LINKEDIN_API_VERSION || '202610' }}
-          # X (Twitter)
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
           X_WEBHOOK_URL: ${{ secrets.X_WEBHOOK_URL }}
-          # WhatsApp Channel / Community / Cloud API
           WHATSAPP_GATEWAY_URL: ${{ secrets.WHATSAPP_GATEWAY_URL }}
           WHATSAPP_GATEWAY_TOKEN: ${{ secrets.WHATSAPP_GATEWAY_TOKEN }}
           WHATSAPP_TARGET_JID: ${{ secrets.WHATSAPP_TARGET_JID }}
@@ -127,7 +159,6 @@ jobs:
           WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
           WHATSAPP_RECIPIENT: ${{ secrets.WHATSAPP_RECIPIENT }}
           WHATSAPP_WEBHOOK_URL: ${{ secrets.WHATSAPP_WEBHOOK_URL }}
-          # Site & Target
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://securewithsiva.website' }}
           POST_DIR: ${{ steps.generate.outputs.post_dir }}
           PLATFORMS: ${{ inputs.platforms || 'all' }}
@@ -149,3 +180,13 @@ jobs:
             git pull --rebase origin main
             git push origin main
           fi
+
+      - name: Notify Telegram on blog & LinkedIn publish
+        if: always() && (steps.git_push.outputs.pushed == 'true' || inputs.share_latest == true || failure())
+        env:
+          POST_SLOT: ${{ steps.generate.outputs.slot || steps.resolve_slot.outputs.slot }}
+          POST_TITLE: ${{ steps.generate.outputs.post_title }}
+          POST_URL: ${{ steps.generate.outputs.post_url }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          python -c "import os, sys; sys.path.insert(0, 'scripts'); import notify_alerts; st = os.environ.get('JOB_STATUS', 'unknown'); title = f'Blog + LinkedIn Slot {os.environ.get(\"POST_SLOT\", \"?\")} ({st})'; lines = [x for x in [os.environ.get('POST_TITLE'), os.environ.get('POST_URL'), f'Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}'] if x]; notify_alerts.send_notification(title, lines)"

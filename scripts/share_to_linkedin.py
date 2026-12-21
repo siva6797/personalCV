@@ -78,6 +78,8 @@ def parse_post_bundle(post_dir: Path, base_url: str) -> dict:
         "title": str(meta.get("title", post_dir.name)).strip(),
         "subtitle": str(meta.get("subtitle", "")).strip(),
         "summary": str(meta.get("summary", "")).strip(),
+        "slot": int(meta.get("slot", 1)) if str(meta.get("slot", "")).isdigit() else 1,
+        "slot_category": str(meta.get("slot_category", "")).strip(),
         "tags": [str(t).strip() for t in (meta.get("tags") or []) if str(t).strip()],
         "url": post_url,
         "cover_path": cover_path if cover_path.is_file() else None,
@@ -87,30 +89,49 @@ def parse_post_bundle(post_dir: Path, base_url: str) -> dict:
 
 
 def build_commentary(post: dict) -> str:
-    """Build an engaging LinkedIn commentary within LinkedIn's 3,000-char limit."""
-    parts = [post["title"]]
-    if post["subtitle"]:
-        parts.append(post["subtitle"])
+    """Build a high-reach LinkedIn post (15k network style) within LinkedIn's 3,000-char limit."""
+    title = post["title"]
+    subtitle = post["subtitle"]
+    hook = f"{title} — {subtitle}" if subtitle and len(title) + len(subtitle) + 3 <= 200 else title
+
+    parts = [hook]
     if post["summary"]:
         summary_clean = re.sub(r"\*\*(.*?)\*\*", r"\1", post["summary"])
         parts.append(summary_clean)
 
     if post["takeaways"]:
         bullets = "\n".join(f"• {item}" for item in post["takeaways"])
-        parts.append(f"Key takeaways:\n{bullets}")
+        parts.append(f"Key technical takeaways:\n{bullets}")
 
-    parts.append(f"Read the full breakdown & practical code examples here:\n{post['url']}")
+    parts.append(
+        "Save the visual diagram & read the full breakdown with defensive code checks:\n"
+        f"{post['url']}"
+    )
+    parts.append("How is your security or engineering team addressing this risk right now?")
 
-    hashtags = []
-    for tag in post["tags"]:
-        alnum = re.sub(r"[^A-Za-z0-9]", "", tag)
-        if alnum:
+    seen: set[str] = set()
+    hashtags: list[str] = []
+
+    def _push_tag(raw_tag: str) -> None:
+        alnum = re.sub(r"[^A-Za-z0-9]", "", raw_tag)
+        if alnum and alnum.lower() not in seen and len(hashtags) < 5:
+            seen.add(alnum.lower())
             hashtags.append(f"#{alnum}")
-    for extra in ("#CyberSecurity", "#WebSecurity", "#InfoSec"):
-        if extra.lower() not in {h.lower() for h in hashtags}:
-            hashtags.append(extra)
-    parts.append(" ".join(hashtags[:6]))
 
+    for cve in re.findall(r"CVE-\d{4}-\d{4,7}", f"{title} {post['summary']}", re.IGNORECASE):
+        _push_tag(cve)
+    for tag in post["tags"]:
+        _push_tag(tag)
+
+    slot_defaults = {
+        "trending_cyber_tech": ("#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ZeroTrust"),
+        "vulnerabilities_cve_research": ("#CyberSecurity", "#VulnerabilityManagement", "#ThreatIntel", "#AppSec", "#IncidentResponse"),
+        "tools_ai_kali": ("#CyberSecurity", "#AISecurity", "#EthicalHacking", "#KaliLinux", "#PenTesting"),
+    }.get(post.get("slot_category", ""), ("#CyberSecurity", "#InfoSec", "#CloudSecurity", "#DevSecOps", "#ThreatIntel"))
+    for extra in slot_defaults:
+        _push_tag(extra)
+
+    parts.append(" ".join(hashtags[:5]))
     commentary = "\n\n".join(p for p in parts if p)
     return commentary[:2900]
 

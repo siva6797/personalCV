@@ -1,17 +1,8 @@
 name: LinkedIn Daily Cybersecurity Content Engine
 
 on:
-  schedule:
-    # 07:43 AM IST (02:13 UTC): Research, generate 3 posts + visuals, run 5-level QA (>=90), push assets & trigger Netlify deploy
-    - cron: '13 2 * * *'
-    # 08:57 AM IST (03:27 UTC): Slot 1 publishing window (Trending Cybersecurity & Cyber Tech)
-    - cron: '27 3 * * *'
-    # 01:49 PM IST (08:19 UTC): Slot 2 publishing window (Recent Vulnerabilities, CVEs & Research)
-    - cron: '19 8 * * *'
-    # 07:23 PM IST (13:53 UTC): Slot 3 publishing window (Emerging Cyber Tools, AI & Kali Linux)
-    - cron: '53 13 * * *'
-    # 09:11 PM IST (15:41 UTC): Daily verification & dashboard refresh
-    - cron: '41 15 * * *'
+  # Disabled automatic schedule so LinkedIn shares stay 1:1 with the 3 daily website blogs
+  # (7:30 AM, 12:30 PM, 5:00 PM IST in daily-cybersec-post.yml). Manual trigger remains available.
   workflow_dispatch:
     inputs:
       action:

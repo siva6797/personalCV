@@ -33,6 +33,42 @@ from pydantic import BaseModel, Field, ValidationError
 
 USER_AGENT = "SecureWithSiva-AutoPoster/1.0 (+https://securewithsiva.website/)"
 REQUEST_TIMEOUT = 15
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+
+SLOT_CATEGORIES = {
+    1: {
+        "key": "trending_cyber_tech",
+        "label": "Trending Cybersecurity & Cyber Technology",
+        "time_ist": "07:30 AM IST",
+        "instruction": (
+            "SLOT 1 (07:30 AM IST) — TRENDING CYBERSECURITY & CYBER TECHNOLOGY:\n"
+            "Choose the SINGLE most timely, viral cybersecurity news story, breach, cloud security trend, "
+            "DevSecOps shift, or Zero-Trust incident affecting the World Wide Web or tech platforms."
+        ),
+    },
+    2: {
+        "key": "vulnerabilities_cve_research",
+        "label": "Recent Vulnerabilities, CVEs & Security Research",
+        "time_ist": "12:30 PM IST",
+        "instruction": (
+            "SLOT 2 (12:30 PM IST) — RECENT VULNERABILITIES, CVEs & SECURITY RESEARCH:\n"
+            "Choose a newly disclosed or actively exploited CVE or critical advisory from the candidates. "
+            "Include ONLY verified CVE IDs present in the candidates, explain affected products, severity/impact, "
+            "exploitation status, remediation steps, and defensive detection code."
+        ),
+    },
+    3: {
+        "key": "tools_ai_kali",
+        "label": "Emerging Cybersecurity Tools, AI & Kali Linux",
+        "time_ist": "05:00 PM IST",
+        "instruction": (
+            "SLOT 3 (05:00 PM IST) — EMERGING CYBERSECURITY TOOLS, AI & KALI LINUX:\n"
+            "Choose a newly released or trending cybersecurity tool, AI-powered defense/audit utility, or Kali Linux tool "
+            "from the candidates. Explain what it does, how it differs from older utilities, install/CLI setup code blocks, "
+            "real SecOps/pentest use cases, and responsible authorized use."
+        ),
+    },
+}
 
 RSS_FEEDS = [
     ("The Hacker News", "https://feeds.feedburner.com/TheHackersNews", 8),
@@ -160,17 +196,20 @@ def sanitize_slug(raw_slug: str, fallback_title: str) -> str:
     return (candidate[:60].strip("-")) or "daily-cybersecurity-brief"
 
 
-def collect_existing_posts(posts_dir: Path) -> tuple[list[str], set[str]]:
-    """Return existing post titles and folder prefixes from content/post/."""
+def collect_existing_posts(posts_dir: Path) -> tuple[list[str], set[str], dict[str, set[int]]]:
+    """Return existing titles, folder names, and occupied slot numbers per YYYY-MM-DD."""
     titles: list[str] = []
     folders: set[str] = set()
+    slots_by_date: dict[str, set[int]] = {}
     if not posts_dir.exists():
-        return titles, folders
+        return titles, folders, slots_by_date
 
     for entry in sorted(posts_dir.iterdir()):
         if entry.name.startswith("_"):
             continue
         folders.add(entry.name.lower())
+        date_match = re.match(r"^(\d{4}-\d{2}-\d{2})-", entry.name)
+        folder_date = date_match.group(1) if date_match else None
         md_file = entry / "index.md" if entry.is_dir() else entry
         if not md_file.is_file() or md_file.suffix.lower() != ".md":
             continue
@@ -179,13 +218,32 @@ def collect_existing_posts(posts_dir: Path) -> tuple[list[str], set[str]]:
             match = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
             if match:
                 meta = yaml.safe_load(match.group(1)) or {}
-                if isinstance(meta, dict) and meta.get("title"):
-                    titles.append(str(meta["title"]).strip())
-                    continue
+                if isinstance(meta, dict):
+                    if folder_date:
+                        slot_val = meta.get("slot")
+                        slot_int = int(slot_val) if str(slot_val).isdigit() and int(slot_val) in (1, 2, 3) else 1
+                        slots_by_date.setdefault(folder_date, set()).add(slot_int)
+                    if meta.get("title"):
+                        titles.append(str(meta["title"]).strip())
+                        continue
         except Exception:
             pass
+        if folder_date:
+            slots_by_date.setdefault(folder_date, set()).add(1)
         titles.append(entry.stem if entry.is_file() else entry.name)
-    return titles, folders
+    return titles, folders, slots_by_date
+
+
+def resolve_slot(slot_arg: str, now_ist: dt.datetime) -> int:
+    """Resolve slot 1 (7:30 AM IST), 2 (12:30 PM IST), or 3 (5:00 PM IST)."""
+    if str(slot_arg).strip() in ("1", "2", "3"):
+        return int(slot_arg)
+    # Auto-resolve from IST time of day
+    if now_ist.hour < 11:
+        return 1
+    if now_ist.hour < 16:
+        return 2
+    return 3
 
 
 def fetch_cisa_kev(limit: int = 8) -> list[dict]:
@@ -252,9 +310,11 @@ def build_prompt(
     existing_titles: list[str],
     topic_override: Optional[str],
     today_str: str,
+    slot: int = 1,
 ) -> str:
-    """Build the editorial prompt for Gemini."""
+    """Build the editorial prompt for Gemini aligned to Slot 1/2/3."""
     existing_block = "\n".join(f"- {t}" for t in existing_titles[-80:]) or "- (none)"
+    slot_info = SLOT_CATEGORIES.get(slot, SLOT_CATEGORIES[1])
 
     if topic_override:
         topic_section = (
@@ -263,19 +323,18 @@ def build_prompt(
         )
     else:
         topic_section = (
-            "Choose the SINGLE most timely, viral, high-impact cybersecurity news story affecting "
-            "the World Wide Web, developer ecosystems, everyday users, or major tech platforms "
-            "(breaches, hijacked accounts, active zero-days, supply-chain attacks, botnets, AI cyber news, "
-            "or CISA KEV alerts) from the live candidates below. Do NOT repeat any topic already covered "
-            "in the existing posts list."
+            f"{slot_info['instruction']}\n"
+            "Do NOT repeat or closely overlap any topic already covered in the existing posts list."
         )
 
     candidate_lines = []
     for idx, item in enumerate(candidates[:25], start=1):
+        item_url = item.get("url") or item.get("link") or ""
+        item_pub = item.get("published_date") or item.get("published") or ""
         candidate_lines.append(
-            f"[{idx}] Source: {item['source']} | Date: {item['published']}\n"
+            f"[{idx}] Source: {item['source']} | Date: {item_pub}\n"
             f"    Title: {item['title']}\n"
-            f"    URL: {item['link']}\n"
+            f"    URL: {item_url}\n"
             f"    Summary: {item['summary']}"
         )
     candidates_block = "\n\n".join(candidate_lines) if candidate_lines else (
@@ -1086,10 +1145,12 @@ def write_hugo_post(
     post: GeneratedPost,
     now_utc: dt.datetime,
     ai_image_used: bool,
+    slot: int = 1,
 ) -> Path:
     """Write index.md with safe YAML frontmatter inside post_dir."""
     post_dir.mkdir(parents=True, exist_ok=True)
     iso_now = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+    slot_info = SLOT_CATEGORIES.get(slot, SLOT_CATEGORIES[1])
 
     tags = list(dict.fromkeys(["CyberSecurity", *[t.strip() for t in post.tags if t.strip()]]))[:6]
     categories = list(dict.fromkeys([c.strip() for c in post.categories if c.strip()]))[:3] or ["CyberSecurity"]
@@ -1099,6 +1160,8 @@ def write_hugo_post(
         "title": post.title.strip(),
         "subtitle": post.subtitle.strip(),
         "summary": post.summary.strip(),
+        "slot": slot,
+        "slot_category": slot_info["key"],
         "projects": [],
         "date": iso_now,
         "lastmod": iso_now,
@@ -1150,9 +1213,15 @@ def parse_args() -> argparse.Namespace:
         help="Optional topic override for manual runs.",
     )
     parser.add_argument(
+        "--slot",
+        choices=["auto", "1", "2", "3"],
+        default="auto",
+        help="Daily IST slot: 1 (7:30 AM), 2 (12:30 PM), 3 (5:00 PM), or auto by IST clock.",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
-        help="Generate a post even if one already exists for today's UTC date.",
+        help="Generate a post even if this slot already exists for today's IST date.",
     )
     parser.add_argument(
         "--test-local",
@@ -1162,23 +1231,44 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _fetch_unified_candidates(repo_root: Path, slot: int) -> list[dict]:
+    """Fetch deduplicated, category-aligned candidates using the 15-feed research pool."""
+    try:
+        from linkedin_db import seed_baseline_database
+        from linkedin_research import collect_category_research
+
+        db = seed_baseline_database(repo_root)
+        cat_key = SLOT_CATEGORIES[slot]["key"]
+        pools = collect_category_research(db)
+        items = pools.get(cat_key, [])
+        if items:
+            return items
+    except Exception as exc:
+        print(f"[warn] Category research fallback ({exc}); using core CISA/RSS feeds.", file=sys.stderr)
+    return fetch_cisa_kev(limit=8) + fetch_rss_feeds()
+
+
 def main() -> int:
     args = parse_args()
     repo_root: Path = args.repo_root.resolve()
     posts_dir = repo_root / "content" / "post"
 
     now_utc = dt.datetime.now(dt.timezone.utc)
-    date_prefix = now_utc.strftime("%Y-%m-%d")
+    now_ist = now_utc.astimezone(IST)
+    date_prefix = now_ist.strftime("%Y-%m-%d")
+    slot = resolve_slot(args.slot, now_ist)
+    slot_info = SLOT_CATEGORIES[slot]
 
-    existing_titles, existing_folders = collect_existing_posts(posts_dir)
+    existing_titles, _, slots_by_date = collect_existing_posts(posts_dir)
+    today_slots = slots_by_date.get(date_prefix, set())
     if not args.force and not args.test_local and not args.topic.strip():
-        if any(folder.startswith(date_prefix) for folder in existing_folders):
-            print(f"[info] Post for {date_prefix} already exists; skipping (use --force to override).")
+        if slot in today_slots:
+            print(f"[info] Post for {date_prefix} Slot {slot} ({slot_info['time_ist']}) already exists; skipping (use --force to override).")
             return 0
 
-    print("[info] Fetching trending cybersecurity feeds...")
-    candidates = fetch_cisa_kev(limit=8) + fetch_rss_feeds()
-    print(f"[info] Collected {len(candidates)} trending candidates; {len(existing_titles)} existing posts indexed.")
+    print(f"[info] Fetching candidates for Slot {slot} ({slot_info['time_ist']} — {slot_info['label']})...")
+    candidates = _fetch_unified_candidates(repo_root, slot)
+    print(f"[info] Collected {len(candidates)} candidates; {len(existing_titles)} existing posts indexed.")
 
     if args.test_local:
         import tempfile
@@ -1206,7 +1296,7 @@ def main() -> int:
                 tags=["CyberSecurity", "WebSecurity"],
                 output_path=banner_path,
             )
-            print(f"[ok] Local test succeeded. Visual diagram size={banner_path.stat().st_size} bytes")
+            print(f"[ok] Local test succeeded (Slot {slot}). Visual diagram size={banner_path.stat().st_size} bytes")
         return 0
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -1223,6 +1313,7 @@ def main() -> int:
         existing_titles=existing_titles,
         topic_override=args.topic.strip() or None,
         today_str=date_prefix,
+        slot=slot,
     )
 
     post = generate_post_content(client=client, text_model=text_model, prompt=prompt)
@@ -1231,7 +1322,7 @@ def main() -> int:
     folder_name = f"{date_prefix}-{slug}"
     post_dir = posts_dir / folder_name
     if post_dir.exists():
-        suffix = now_utc.strftime("%H%M")
+        suffix = now_ist.strftime("%H%M")
         post_dir = posts_dir / f"{folder_name}-{suffix}"
 
     post_dir.mkdir(parents=True, exist_ok=True)
@@ -1256,14 +1347,25 @@ def main() -> int:
         post=post,
         now_utc=now_utc,
         ai_image_used=ai_image_used,
+        slot=slot,
     )
-    print(f"[ok] Created post: {index_path}")
+    print(f"[ok] Created Slot {slot} post: {index_path}")
     print(f"[ok] Created cover: {cover_path} (ai={ai_image_used})")
+
+    # Keep LinkedIn content history DB synced immediately with this newly generated blog
+    try:
+        from linkedin_db import seed_baseline_database
+        seed_baseline_database(repo_root)
+    except Exception as exc:
+        print(f"[warn] Could not sync linkedin_content_db.json: {exc}", file=sys.stderr)
 
     github_output = os.environ.get("GITHUB_OUTPUT", "").strip()
     if github_output:
         with open(github_output, "a", encoding="utf-8") as fh:
             fh.write(f"post_dir={post_dir}\n")
+            fh.write(f"slot={slot}\n")
+            fh.write(f"post_title={post.title.strip().replace(chr(10), ' ')}\n")
+            fh.write(f"post_url=https://securewithsiva.website/post/{post_dir.name}/\n")
     return 0
 
 

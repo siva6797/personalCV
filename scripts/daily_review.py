@@ -24,8 +24,10 @@ import requests
 import yaml
 
 from distribute_social import load_ledger
-from notify_alerts import send_failure_alert
+from notify_alerts import send_failure_alert, send_notification
 from share_to_linkedin import DEFAULT_SITE_URL, USER_AGENT, find_latest_post_dir, wait_for_live_url
+
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 
 SECRET_PATTERNS = [
     re.compile(r"AIza[0-9A-Za-z_-]{20,}"),
@@ -72,10 +74,13 @@ def audit_posts(posts_dir: Path) -> tuple[list[dict], list[str]]:
                 issues.append(f"Potential secret/token pattern detected in `{folder.name}`")
                 break
 
+        slot_val = meta.get("slot")
+        slot_int = int(slot_val) if str(slot_val).isdigit() and int(slot_val) in (1, 2, 3) else 1
         entries.append(
             {
                 "folder": folder.name,
                 "date_prefix": folder.name[:10],
+                "slot": slot_int,
                 "title": str(meta.get("title", folder.name)),
                 "cover_bytes": cover.stat().st_size if cover.is_file() else 0,
             }
@@ -121,30 +126,49 @@ def main() -> int:
     ledger_path = repo_root / "data" / "social_ledger.json"
     base_url = args.base_url.rstrip("/")
 
-    now_utc = dt.datetime.now(dt.timezone.utc)
-    today_str = now_utc.strftime("%Y-%m-%d")
-    yesterday_str = (now_utc - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    now_ist = dt.datetime.now(IST)
+    today_str = now_ist.strftime("%Y-%m-%d")
+    yesterday_str = (now_ist - dt.timedelta(days=1)).strftime("%Y-%m-%d")
 
     actions_taken: list[str] = []
     entries, issues = audit_posts(posts_dir)
 
-    # 1. Check today's post; self-heal if missing
-    has_today = any(e["date_prefix"] == today_str for e in entries)
-    if not has_today:
+    # 1. Determine expected IST slots based on current IST time (7:30 AM, 12:30 PM, 5:00 PM)
+    expected_slots: list[int] = [1]
+    if (now_ist.hour, now_ist.minute) >= (12, 30):
+        expected_slots.append(2)
+    if (now_ist.hour, now_ist.minute) >= (17, 0):
+        expected_slots.append(3)
+
+    present_slots = {e["slot"] for e in entries if e["date_prefix"] == today_str}
+    missing_slots = [s for s in expected_slots if s not in present_slots]
+
+    if missing_slots:
         if args.heal and not args.dry_run:
-            print(f"[heal] No post found for {today_str}; invoking generate_daily_post.py...")
-            res = subprocess.run(
-                [sys.executable, str(scripts_dir / "generate_daily_post.py"), "--repo-root", str(repo_root)],
-                check=False,
-            )
-            if res.returncode == 0:
-                actions_taken.append(f"Generated missing daily post for `{today_str}`.")
-                entries, issues = audit_posts(posts_dir)
-                has_today = any(e["date_prefix"] == today_str for e in entries)
-            else:
-                issues.append(f"Self-heal failed generating post for `{today_str}` (exit {res.returncode}).")
+            for m_slot in missing_slots:
+                print(f"[heal] Missing Slot {m_slot} for {today_str} IST; generating...")
+                res = subprocess.run(
+                    [
+                        sys.executable,
+                        str(scripts_dir / "generate_daily_post.py"),
+                        "--repo-root",
+                        str(repo_root),
+                        "--slot",
+                        str(m_slot),
+                    ],
+                    check=False,
+                )
+                if res.returncode == 0:
+                    actions_taken.append(f"Generated missing Slot {m_slot} blog post for `{today_str}`.")
+                else:
+                    issues.append(f"Self-heal failed generating Slot {m_slot} for `{today_str}` (exit {res.returncode}).")
+            entries, issues = audit_posts(posts_dir)
+            present_slots = {e["slot"] for e in entries if e["date_prefix"] == today_str}
+            missing_slots = [s for s in expected_slots if s not in present_slots]
         else:
-            issues.append(f"No post exists yet for `{today_str}` (UTC).")
+            issues.append(f"Missing IST slot(s) {missing_slots} for `{today_str}`.")
+
+    today_count = len([e for e in entries if e["date_prefix"] == today_str])
 
     # 2. Check live homepage + latest post on Netlify
     home_status, _ = check_live_url(f"{base_url}/")
@@ -204,10 +228,10 @@ def main() -> int:
     # 4. Build Markdown Daily Review Report
     status_emoji = "PASS" if not issues else "ATTENTION NEEDED"
     report_lines = [
-        f"## Daily Automation Review ({today_str} UTC) — {status_emoji}",
+        f"## Daily Automation Review ({today_str} IST) — {status_emoji}",
         "",
         f"- **Indexed 2026+ Posts:** {len(entries)}",
-        f"- **Today's Post (`{today_str}`):** {'Present' if has_today else 'Missing'}",
+        f"- **Today's Slots (`{today_str}` IST):** {today_count}/3 present (slots={sorted(present_slots)}, expected={expected_slots})",
         f"- **Live Homepage (`{base_url}/`):** HTTP `{home_status}`",
         f"- **Latest Post (`{latest_slug}`):** HTTP `{latest_status}` (OpenGraph image tag: `{latest_og}`)",
         f"- **Unshared Recent Posts (48h):** {len(unshared_recent)}"
@@ -239,7 +263,16 @@ def main() -> int:
             fh.write(report)
 
     if issues and not args.dry_run:
-        send_failure_alert(f"Daily Blog Automation Review Alert ({today_str} UTC)", issues)
+        send_failure_alert(f"Daily Blog Automation Review Alert ({today_str} IST)", issues)
+    elif not args.dry_run:
+        send_notification(
+            f"Daily 3-Blog Review Summary ({today_str} IST)",
+            [
+                f"Today's blogs present: {today_count}/3 (slots {sorted(present_slots)})",
+                f"Homepage HTTP {home_status} | Latest HTTP {latest_status}",
+                *(actions_taken or ["All scheduled slots healthy & shared."]),
+            ],
+        )
 
     return 1 if issues else 0
 

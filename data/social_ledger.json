@@ -40,5 +40,8 @@
   },
   "2026-12-21-unpacking-critical-keycloak-account-takeover-flaw": {
     "linkedin": "2026-12-21T05:33:22Z"
+  },
+  "2026-12-21-unpacking-cve-2026-146888-mitel-micollab-command-injection": {
+    "linkedin": "2026-12-21T16:20:56Z"
   }
 }

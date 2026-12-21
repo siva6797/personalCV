@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-21T23:47:06+05:30",
+  "last_updated_ist": "2026-12-22T01:52:47+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1758,6 +1758,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-21T23:47:06+05:30 | Synced from repository blog content/post/2026-12-21-unpacking-nvidia-skillspector-securing-ai-agent-skills"
+      ]
+    },
+    {
+      "topic_id": "2026-12-21-baseline-0134c210",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Exploring AiSOC: The Open-Source AI Security Operations Center for Autonomous Alert Triage",
+      "summary": "Security Operations Centers are drowning in log noise and false positives. Discover AiSOC, an open-source AI-powered SOC tool that executes autonomous alert triage, MITRE ATT&CK mapping, and transparent decision logging without exposing your telemetry to third-party clouds.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "aisoc",
+        "alert",
+        "att",
+        "autonomous",
+        "center",
+        "centers",
+        "clouds",
+        "decision",
+        "discover",
+        "drowning",
+        "executes",
+        "exploring",
+        "exposing",
+        "false",
+        "log",
+        "logging",
+        "mapping",
+        "mitre",
+        "noise",
+        "open",
+        "operations",
+        "party",
+        "positives",
+        "powered"
+      ],
+      "research_date": "2026-12-21",
+      "creation_date": "2026-12-21",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-22-exploring-aisoc-open-source-ai-security-operations-center",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-22T01:52:47+05:30 | Synced from repository blog content/post/2026-12-22-exploring-aisoc-open-source-ai-security-operations-center"
       ]
     }
   ]

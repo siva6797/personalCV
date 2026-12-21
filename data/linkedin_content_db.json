@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-20T16:12:57+05:30",
+  "last_updated_ist": "2026-12-21T11:03:05+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1614,6 +1614,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-20T16:12:57+05:30 | Synced from repository blog content/post/2026-12-20-unpacking-litellm-proxy-flaws-admin-takeover-key-theft"
+      ]
+    },
+    {
+      "topic_id": "2026-12-21-baseline-06719259",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the Critical Keycloak Account Takeover Flaw: Defending Enterprise Authentication",
+      "summary": "Discover how the critical Keycloak authentication bypass flaw allows threat actors to seize enterprise accounts without credentials or multi-factor authentication, and learn how to harden your identity and access management infrastructure today.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "access",
+        "account",
+        "accounts",
+        "actors",
+        "allows",
+        "authentication",
+        "bypass",
+        "credentials",
+        "critical",
+        "defending",
+        "discover",
+        "enterprise",
+        "factor",
+        "flaw",
+        "harden",
+        "identity",
+        "infrastructure",
+        "keycloak",
+        "learn",
+        "management",
+        "multi",
+        "seize",
+        "takeover",
+        "threat"
+      ],
+      "research_date": "2026-12-21",
+      "creation_date": "2026-12-21",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-21-unpacking-critical-keycloak-account-takeover-flaw",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-21T11:03:05+05:30 | Synced from repository blog content/post/2026-12-21-unpacking-critical-keycloak-account-takeover-flaw"
       ]
     }
   ]

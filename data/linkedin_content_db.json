@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-22T01:52:47+05:30",
+  "last_updated_ist": "2026-12-22T13:32:22+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1804,6 +1804,54 @@
       "scores": null,
       "audit_log": [
         "2026-12-22T01:52:47+05:30 | Synced from repository blog content/post/2026-12-22-exploring-aisoc-open-source-ai-security-operations-center"
+      ]
+    },
+    {
+      "topic_id": "2026-12-22-baseline-7ddb8228",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Apple Patches iOS Zero-Day CVE-2026-145459: Defending Mobile Backups and SQLite Pipelines",
+      "summary": "Apple has issued emergency patches for iOS and iPadOS addressing CVE-2026-145459, a high-severity zero-day flaw in MobileBackup exploited in targeted attacks via malicious SQLite databases. This post breaks down how the vulnerability works under the hood and how security teams can harden data processing pipelines.",
+      "cve_ids": [
+        "CVE-2026-145459"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "145459",
+        "2026",
+        "addressing",
+        "apple",
+        "attacks",
+        "backups",
+        "breaks",
+        "can",
+        "cve",
+        "data",
+        "databases",
+        "day",
+        "defending",
+        "down",
+        "emergency",
+        "exploited",
+        "flaw",
+        "harden",
+        "has",
+        "high",
+        "hood",
+        "ios",
+        "ipados",
+        "issued"
+      ],
+      "research_date": "2026-12-22",
+      "creation_date": "2026-12-22",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-22-apple-patches-ios-zero-day-cve-2026-145459-mobile-backup",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-22T13:32:22+05:30 | Synced from repository blog content/post/2026-12-22-apple-patches-ios-zero-day-cve-2026-145459-mobile-backup"
       ]
     }
   ]

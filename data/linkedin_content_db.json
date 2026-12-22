@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-22T13:32:22+05:30",
+  "last_updated_ist": "2026-12-22T20:12:02+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1852,6 +1852,54 @@
       "scores": null,
       "audit_log": [
         "2026-12-22T13:32:22+05:30 | Synced from repository blog content/post/2026-12-22-apple-patches-ios-zero-day-cve-2026-145459-mobile-backup"
+      ]
+    },
+    {
+      "topic_id": "2026-12-22-baseline-053f845c",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-132058: Perfex CRM Insecure Deserialization and RCE Flaw",
+      "summary": "Explore the critical CVE-2026-132058 vulnerability in Perfex CRM where insecure deserialization of untrusted autologin cookies allows unauthenticated remote code execution. Learn how the vulnerability works under the hood, examine defensive detection strategies, and review immediate patching steps to secure your applications.",
+      "cve_ids": [
+        "CVE-2026-132058"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "132058",
+        "2026",
+        "allows",
+        "applications",
+        "autologin",
+        "code",
+        "cookies",
+        "critical",
+        "crm",
+        "cve",
+        "defensive",
+        "deserialization",
+        "detection",
+        "examine",
+        "execution",
+        "explore",
+        "flaw",
+        "hood",
+        "immediate",
+        "insecure",
+        "learn",
+        "patching",
+        "perfex",
+        "rce"
+      ],
+      "research_date": "2026-12-22",
+      "creation_date": "2026-12-22",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-22-unpacking-cve-2026-132058-perfex-crm-deserialization-rce",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-22T20:12:02+05:30 | Synced from repository blog content/post/2026-12-22-unpacking-cve-2026-132058-perfex-crm-deserialization-rce"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-22T20:12:02+05:30",
+  "last_updated_ist": "2026-12-23T13:25:51+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -1900,6 +1900,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-22T20:12:02+05:30 | Synced from repository blog content/post/2026-12-22-unpacking-cve-2026-132058-perfex-crm-deserialization-rce"
+      ]
+    },
+    {
+      "topic_id": "2026-12-23-baseline-0adba67f",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the Ivanti Cloud ITSM AI-Assisted Breach: Storm-3429 and Microsoft 365 Entra ID Risks",
+      "summary": "Ivanti suspended its cloud ITSM environments following an AI-assisted cyberattack where threat actors harvested customer integration credentials. Attackers leveraged these secrets to access Microsoft 365 and Entra ID tenants, prompting urgent security investigations.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "3429",
+        "365",
+        "access",
+        "actors",
+        "assisted",
+        "attackers",
+        "breach",
+        "cloud",
+        "credentials",
+        "customer",
+        "cyberattack",
+        "entra",
+        "environments",
+        "following",
+        "harvested",
+        "integration",
+        "investigations",
+        "itsm",
+        "ivanti",
+        "leveraged",
+        "microsoft",
+        "prompting",
+        "risks",
+        "secrets"
+      ],
+      "research_date": "2026-12-23",
+      "creation_date": "2026-12-23",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-23-unpacking-ivanti-cloud-itsm-ai-assisted-breach-storm-3429",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-23T13:25:51+05:30 | Synced from repository blog content/post/2026-12-23-unpacking-ivanti-cloud-itsm-ai-assisted-breach-storm-3429"
       ]
     }
   ]

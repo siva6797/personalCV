@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-25T13:42:07+05:30",
+  "last_updated_ist": "2026-12-25T19:51:48+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2226,6 +2226,55 @@
       "scores": null,
       "audit_log": [
         "2026-12-25T13:42:07+05:30 | Synced from repository blog content/post/2026-12-25-google-uncovers-linux-backdoor-in-anacron-package"
+      ]
+    },
+    {
+      "topic_id": "2026-12-25-baseline-b46b1415",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-156441 and CVE-2026-156442: Quantum CatDV Zero-Day Exploits and Defense",
+      "summary": "Dive deep into the active exploitation of Quantum CatDV Server vulnerabilities CVE-2026-156441 and CVE-2026-156442. Learn how missing authentication and SQL injection flaws allow remote attackers to seize control, and discover step-by-step mitigation strategies to secure your media asset management infrastructure.",
+      "cve_ids": [
+        "CVE-2026-156441",
+        "CVE-2026-156442"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "156441",
+        "156442",
+        "2026",
+        "active",
+        "allow",
+        "asset",
+        "attackers",
+        "authentication",
+        "catdv",
+        "control",
+        "cve",
+        "day",
+        "deep",
+        "defense",
+        "discover",
+        "dive",
+        "exploitation",
+        "exploits",
+        "flaws",
+        "infrastructure",
+        "injection",
+        "learn",
+        "management",
+        "media"
+      ],
+      "research_date": "2026-12-25",
+      "creation_date": "2026-12-25",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-25-unpacking-cve-2026-156441-quantum-catdv-zero-day-exploits",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-25T19:51:48+05:30 | Synced from repository blog content/post/2026-12-25-unpacking-cve-2026-156441-quantum-catdv-zero-day-exploits"
       ]
     }
   ]

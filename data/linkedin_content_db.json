@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-25T23:22:52+05:30",
+  "last_updated_ist": "2026-12-26T13:21:39+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2321,6 +2321,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-25T23:22:52+05:30 | Synced from repository blog content/post/2026-12-25-unpacking-openai-codex-security-cli"
+      ]
+    },
+    {
+      "topic_id": "2026-12-26-baseline-299ae2e6",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Google Finds Year-Old Anacron Backdoor: Defending Linux Systems Against Privilege Escalation",
+      "summary": "Google security researchers recently uncovered a sophisticated backdoor planted in Debian's Anacron package that allows limited access users to escalate their privileges to root. This article breaks down how the flaw works under the hood, provides practical detection and remediation steps, and outlines key defensive strategies for Linux systems.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "access",
+        "against",
+        "allows",
+        "anacron",
+        "article",
+        "backdoor",
+        "breaks",
+        "debian",
+        "defending",
+        "defensive",
+        "detection",
+        "down",
+        "escalate",
+        "escalation",
+        "finds",
+        "flaw",
+        "google",
+        "hood",
+        "key",
+        "limited",
+        "linux",
+        "old",
+        "outlines",
+        "package"
+      ],
+      "research_date": "2026-12-26",
+      "creation_date": "2026-12-26",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-26-google-finds-year-old-anacron-backdoor-linux-security",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-26T13:21:39+05:30 | Synced from repository blog content/post/2026-12-26-google-finds-year-old-anacron-backdoor-linux-security"
       ]
     }
   ]

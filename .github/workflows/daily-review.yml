@@ -40,43 +40,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
 
-      - name: Generate missing daily post if needed
-        id: recover_post
-        if: inputs.heal != false
+      - name: Run Daily Review & Self-Heal Audit
+        id: audit
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_TEXT_MODEL: ${{ vars.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite' }}
           GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image' }}
-        run: |
-          python scripts/generate_daily_post.py
-
-      - name: Commit and push recovered post
-        id: push_recovered
-        if: inputs.heal != false
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content/post/
-          if git diff --cached --quiet; then
-            echo "pushed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "content(post): recovered daily cybersecurity brief ($(date -u +%Y-%m-%d))"
-            git pull --rebase origin main
-            git push origin main
-            echo "pushed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Trigger Netlify if post recovered
-        if: steps.push_recovered.outputs.pushed == 'true'
-        env:
-          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
-        run: |
-          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
-            curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
-          fi
-
-      - name: Run Daily Review & Self-Heal Audit
-        env:
           NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
           LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
           LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
@@ -99,15 +68,15 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SITE_BASE_URL: ${{ vars.SITE_BASE_URL || 'https://securewithsiva.website' }}
-          DO_HEAL: ${{ inputs.heal != false }}
+          SHOULD_HEAL: ${{ github.event_name != 'workflow_dispatch' || inputs.heal != false }}
         run: |
-          if [ "$DO_HEAL" = "true" ]; then
+          if [ "$SHOULD_HEAL" = "true" ]; then
             python scripts/daily_review.py --heal
           else
             python scripts/daily_review.py
           fi
 
-      - name: Persist updated content history & social ledger
+      - name: Persist healed posts, content history & social ledger
         if: always()
         run: |
           git config user.name "github-actions[bot]"
@@ -117,4 +86,15 @@ jobs:
             git commit -m "chore(review): sync healed posts & distribution ledger [skip ci]"
             git pull --rebase origin main
             git push origin main
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+        id: persist
+
+      - name: Trigger Netlify after self-heal commit
+        if: always() && steps.persist.outputs.pushed == 'true'
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -n "$NETLIFY_BUILD_HOOK" ]; then
+            curl -fsS -X POST -d '{}' "$NETLIFY_BUILD_HOOK"
           fi

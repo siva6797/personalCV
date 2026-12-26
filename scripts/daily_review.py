@@ -134,7 +134,9 @@ def main() -> int:
     entries, issues = audit_posts(posts_dir)
 
     # 1. Determine expected IST slots based on current IST time (7:30 AM, 12:30 PM, 5:00 PM)
-    expected_slots: list[int] = [1]
+    expected_slots: list[int] = []
+    if (now_ist.hour, now_ist.minute) >= (7, 30):
+        expected_slots.append(1)
     if (now_ist.hour, now_ist.minute) >= (12, 30):
         expected_slots.append(2)
     if (now_ist.hour, now_ist.minute) >= (17, 0):

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-27T13:21:08+05:30",
+  "last_updated_ist": "2026-12-27T19:33:30+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2505,6 +2505,54 @@
       "scores": null,
       "audit_log": [
         "2026-12-27T13:21:08+05:30 | Synced from repository blog content/post/2026-12-27-google-uncovers-linux-backdoor-hidden-in-anacron"
+      ]
+    },
+    {
+      "topic_id": "2026-12-27-baseline-130217b5",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-10614: Defending AI Pipelines Against Hugging Face Transformers Quantization RCE",
+      "summary": "Discover how CVE-2026-10614 exposes Hugging Face transformers v5.9.0 to remote code execution via unvalidated compressed-tensors configuration, and learn how to secure your machine learning pipelines.",
+      "cve_ids": [
+        "CVE-2026-10614"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "10614",
+        "2026",
+        "against",
+        "code",
+        "compressed",
+        "configuration",
+        "cve",
+        "defending",
+        "discover",
+        "execution",
+        "exposes",
+        "face",
+        "hugging",
+        "learn",
+        "learning",
+        "machine",
+        "pipelines",
+        "quantization",
+        "rce",
+        "remote",
+        "secure",
+        "tensors",
+        "transformers",
+        "unpacking"
+      ],
+      "research_date": "2026-12-27",
+      "creation_date": "2026-12-27",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-27-unpacking-cve-2026-10614-hugging-face-transformers-rce",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-27T19:33:30+05:30 | Synced from repository blog content/post/2026-12-27-unpacking-cve-2026-10614-hugging-face-transformers-rce"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-27T19:33:30+05:30",
+  "last_updated_ist": "2026-12-27T22:57:11+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2553,6 +2553,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-27T19:33:30+05:30 | Synced from repository blog content/post/2026-12-27-unpacking-cve-2026-10614-hugging-face-transformers-rce"
+      ]
+    },
+    {
+      "topic_id": "2026-12-27-baseline-e7a1f029",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking ARTEX: The Open-Source AI Autonomous Penetration Testing System Transforming AppSec",
+      "summary": "An in-depth look at ARTEX, a trending open-source AI autonomous penetration testing system. We explore how self-hosted agentic frameworks work under the hood, their impact on modern security audits, and how defenders can harden their applications against AI-driven offensive workflows.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "against",
+        "agentic",
+        "applications",
+        "appsec",
+        "artex",
+        "audits",
+        "autonomous",
+        "can",
+        "defenders",
+        "depth",
+        "driven",
+        "explore",
+        "frameworks",
+        "harden",
+        "hood",
+        "hosted",
+        "impact",
+        "look",
+        "modern",
+        "offensive",
+        "open",
+        "penetration",
+        "self",
+        "source"
+      ],
+      "research_date": "2026-12-27",
+      "creation_date": "2026-12-27",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-27-unpacking-artex-ai-autonomous-penetration-testing-system",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-27T22:57:11+05:30 | Synced from repository blog content/post/2026-12-27-unpacking-artex-ai-autonomous-penetration-testing-system"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-26T22:25:20+05:30",
+  "last_updated_ist": "2026-12-27T13:21:08+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2459,6 +2459,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-26T22:25:20+05:30 | Synced from repository blog content/post/2026-12-26-mastering-sherlock-for-osint-and-security-investigations"
+      ]
+    },
+    {
+      "topic_id": "2026-12-27-baseline-09fa51a2",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Google Uncovers Linux Backdoor Hidden in Anacron Package Shipped with Ubuntu and Debian",
+      "summary": "Google security researchers discovered a backdoor planted in Debian and Ubuntu's Anacron packages that could allow attackers with limited access to elevate their privileges to root. We break down the technical mechanics, detection strategies, and essential hardening steps.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "access",
+        "allow",
+        "anacron",
+        "attackers",
+        "backdoor",
+        "break",
+        "could",
+        "debian",
+        "detection",
+        "discovered",
+        "down",
+        "elevate",
+        "essential",
+        "google",
+        "hardening",
+        "hidden",
+        "limited",
+        "linux",
+        "mechanics",
+        "package",
+        "packages",
+        "planted",
+        "privileges",
+        "researchers"
+      ],
+      "research_date": "2026-12-27",
+      "creation_date": "2026-12-27",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-27-google-uncovers-linux-backdoor-hidden-in-anacron",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-27T13:21:08+05:30 | Synced from repository blog content/post/2026-12-27-google-uncovers-linux-backdoor-hidden-in-anacron"
       ]
     }
   ]

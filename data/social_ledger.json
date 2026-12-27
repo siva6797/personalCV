@@ -91,5 +91,8 @@
   },
   "2026-12-26-unpacking-adminer-critical-pre-auth-rce-flaw": {
     "linkedin": "2026-12-26T13:49:50Z"
+  },
+  "2026-12-27-google-uncovers-linux-backdoor-hidden-in-anacron": {
+    "linkedin": "2026-12-27T07:51:41Z"
   }
 }

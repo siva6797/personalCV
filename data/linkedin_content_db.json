@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-28T14:24:07+05:30",
+  "last_updated_ist": "2026-12-28T23:13:52+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2645,6 +2645,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-28T14:24:07+05:30 | Synced from repository blog content/post/2026-12-28-unpacking-coinbase-christmas-day-exploit-security-lessons"
+      ]
+    },
+    {
+      "topic_id": "2026-12-28-baseline-0fd67759",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the Critical Apache ActiveMQ WebSocket RCE Flaw: Defending Message Brokers",
+      "summary": "Security researchers and administrators are rushing to patch a critical remote code execution vulnerability in Apache ActiveMQ Classic. We break down how unauthenticated WebSocket endpoints allow attackers to compromise message brokers and how to secure your messaging infrastructure.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "activemq",
+        "administrators",
+        "allow",
+        "apache",
+        "attackers",
+        "break",
+        "brokers",
+        "classic",
+        "code",
+        "compromise",
+        "critical",
+        "defending",
+        "down",
+        "endpoints",
+        "execution",
+        "flaw",
+        "infrastructure",
+        "message",
+        "messaging",
+        "patch",
+        "rce",
+        "remote",
+        "researchers",
+        "rushing"
+      ],
+      "research_date": "2026-12-28",
+      "creation_date": "2026-12-28",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-28-unpacking-apache-activemq-websocket-rce-flaw",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-28T23:13:52+05:30 | Synced from repository blog content/post/2026-12-28-unpacking-apache-activemq-websocket-rce-flaw"
       ]
     }
   ]

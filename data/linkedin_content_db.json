@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-28T23:13:52+05:30",
+  "last_updated_ist": "2026-12-29T03:06:55+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2691,6 +2691,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-28T23:13:52+05:30 | Synced from repository blog content/post/2026-12-28-unpacking-apache-activemq-websocket-rce-flaw"
+      ]
+    },
+    {
+      "topic_id": "2026-12-28-baseline-0ffbc96e",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking NVIDIA SkillSpector: Securing AI Agent Skills and Defending Supply Chains",
+      "summary": "Explore NVIDIA SkillSpector, an essential security utility designed to detect vulnerabilities, malicious patterns, and data exfiltration risks in AI agent skills for Claude Code, Codex, and MCP before installation.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "agent",
+        "before",
+        "chains",
+        "claude",
+        "code",
+        "codex",
+        "data",
+        "defending",
+        "designed",
+        "detect",
+        "essential",
+        "exfiltration",
+        "explore",
+        "installation",
+        "malicious",
+        "mcp",
+        "nvidia",
+        "patterns",
+        "risks",
+        "securing",
+        "skills",
+        "skillspector",
+        "supply",
+        "unpacking"
+      ],
+      "research_date": "2026-12-28",
+      "creation_date": "2026-12-28",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-29-unpacking-nvidia-skillspector-securing-ai-agent-skills",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-29T03:06:55+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-nvidia-skillspector-securing-ai-agent-skills"
       ]
     }
   ]

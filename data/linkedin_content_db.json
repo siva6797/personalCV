@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-29T03:06:55+05:30",
+  "last_updated_ist": "2026-12-29T14:22:42+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2737,6 +2737,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-29T03:06:55+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-nvidia-skillspector-securing-ai-agent-skills"
+      ]
+    },
+    {
+      "topic_id": "2026-12-29-baseline-0b828304",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the Ansible Galaxy Supply Chain Attack: Defending Your CI/CD and GitHub OAuth Tokens",
+      "summary": "Attackers recently compromised Ansible Galaxy, uploading malicious collections designed to execute code on registry servers and harvest GitHub OAuth tokens. This incident underscores the fragile trust placed in public automation registries and highlights urgent steps developers must take to secure CI/CD pipelines.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "ansible",
+        "attackers",
+        "automation",
+        "chain",
+        "code",
+        "collections",
+        "compromised",
+        "defending",
+        "designed",
+        "developers",
+        "execute",
+        "fragile",
+        "galaxy",
+        "github",
+        "harvest",
+        "highlights",
+        "incident",
+        "malicious",
+        "must",
+        "oauth",
+        "pipelines",
+        "placed",
+        "public",
+        "recently"
+      ],
+      "research_date": "2026-12-29",
+      "creation_date": "2026-12-29",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-29-unpacking-ansible-galaxy-supply-chain-attack",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-29T14:22:42+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-ansible-galaxy-supply-chain-attack"
       ]
     }
   ]

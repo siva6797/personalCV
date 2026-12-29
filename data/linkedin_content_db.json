@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-29T21:00:39+05:30",
+  "last_updated_ist": "2026-12-30T00:28:18+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2831,6 +2831,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-29T21:00:39+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-cve-2026-152654-sonicwall-sma1000-auth-bypass"
+      ]
+    },
+    {
+      "topic_id": "2026-12-29-baseline-8943cb3e",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking Maigret: Collecting Digital Footprints and OSINT Dossiers Across 6K Websites",
+      "summary": "Explore how the trending OSINT utility Maigret maps digital footprints by searching usernames across 6,000+ websites. Learn how security teams use it for asset discovery, digital threat intelligence, and personal privacy defense.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "000",
+        "across",
+        "asset",
+        "collecting",
+        "defense",
+        "digital",
+        "discovery",
+        "dossiers",
+        "explore",
+        "footprints",
+        "intelligence",
+        "learn",
+        "maigret",
+        "maps",
+        "osint",
+        "personal",
+        "privacy",
+        "searching",
+        "teams",
+        "threat",
+        "trending",
+        "unpacking",
+        "use",
+        "usernames"
+      ],
+      "research_date": "2026-12-29",
+      "creation_date": "2026-12-29",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-30-unpacking-maigret-collecting-digital-footprints-osint",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-30T00:28:18+05:30 | Synced from repository blog content/post/2026-12-30-unpacking-maigret-collecting-digital-footprints-osint"
       ]
     }
   ]

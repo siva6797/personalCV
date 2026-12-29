@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-29T14:22:42+05:30",
+  "last_updated_ist": "2026-12-29T21:00:39+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2783,6 +2783,54 @@
       "scores": null,
       "audit_log": [
         "2026-12-29T14:22:42+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-ansible-galaxy-supply-chain-attack"
+      ]
+    },
+    {
+      "topic_id": "2026-12-29-baseline-ab988b82",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-152654: SonicWall SMA 1000 REST API Authentication Bypass Under Active Attack",
+      "summary": "CISA has added CVE-2026-152654 to its Known Exploited Vulnerabilities catalog following active exploitation of SonicWall SMA 1000 series appliances. The vulnerability allows remote, unauthenticated attackers to bypass REST API authentication, steal sensitive system configurations, and achieve full operating system compromise when SSH is exposed.",
+      "cve_ids": [
+        "CVE-2026-152654"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "1000",
+        "152654",
+        "2026",
+        "achieve",
+        "active",
+        "added",
+        "allows",
+        "api",
+        "appliances",
+        "attackers",
+        "authentication",
+        "bypass",
+        "catalog",
+        "cisa",
+        "compromise",
+        "configurations",
+        "cve",
+        "exploitation",
+        "exploited",
+        "exposed",
+        "following",
+        "full",
+        "has",
+        "known"
+      ],
+      "research_date": "2026-12-29",
+      "creation_date": "2026-12-29",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-29-unpacking-cve-2026-152654-sonicwall-sma1000-auth-bypass",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-29T21:00:39+05:30 | Synced from repository blog content/post/2026-12-29-unpacking-cve-2026-152654-sonicwall-sma1000-auth-bypass"
       ]
     }
   ]

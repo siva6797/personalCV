@@ -110,6 +110,9 @@
   "2026-12-29-unpacking-ansible-galaxy-supply-chain-attack": {
     "linkedin": "2026-12-29T08:53:15Z"
   },
+  "2026-12-29-unpacking-cve-2026-152654-sonicwall-sma1000-auth-bypass": {
+    "linkedin": "2026-12-29T15:31:12Z"
+  },
   "2026-12-29-unpacking-nvidia-skillspector-securing-ai-agent-skills": {
     "linkedin": "2026-12-28T21:37:28Z"
   }

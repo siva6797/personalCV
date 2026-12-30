@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-30T00:28:18+05:30",
+  "last_updated_ist": "2026-12-30T14:14:05+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -2877,6 +2877,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-30T00:28:18+05:30 | Synced from repository blog content/post/2026-12-30-unpacking-maigret-collecting-digital-footprints-osint"
+      ]
+    },
+    {
+      "topic_id": "2026-12-30-baseline-ae8e59ec",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the PaperCut Zero-Day Exploits: Securing Print Management Infrastructure",
+      "summary": "PaperCut has rushed out emergency security updates addressing seven severe vulnerabilities in its NG and MF print management software, with multiple flaws actively exploited in the wild. Discover how these zero-days were chained for remote code execution and learn how to harden your enterprise print infrastructure immediately.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "actively",
+        "addressing",
+        "chained",
+        "code",
+        "day",
+        "days",
+        "discover",
+        "emergency",
+        "enterprise",
+        "execution",
+        "exploited",
+        "exploits",
+        "flaws",
+        "harden",
+        "has",
+        "immediately",
+        "infrastructure",
+        "learn",
+        "management",
+        "multiple",
+        "out",
+        "papercut",
+        "print",
+        "remote"
+      ],
+      "research_date": "2026-12-30",
+      "creation_date": "2026-12-30",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-30-unpacking-papercut-zero-day-exploits-print-management-securi",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-30T14:14:05+05:30 | Synced from repository blog content/post/2026-12-30-unpacking-papercut-zero-day-exploits-print-management-securi"
       ]
     }
   ]

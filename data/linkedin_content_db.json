@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-31T04:50:32+05:30",
+  "last_updated_ist": "2026-12-31T14:10:54+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3017,6 +3017,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-31T04:50:32+05:30 | Synced from repository blog content/post/2026-12-31-unpacking-imhex-modern-open-source-hex-editor"
+      ]
+    },
+    {
+      "topic_id": "2026-12-31-baseline-38c79c49",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "NSA and CISA Urge Immediate Action: AI Discoveries Threaten Cryptographic Algorithms",
+      "summary": "Following groundbreaking AI-powered mathematical discoveries, the U.S. government has issued urgent warnings regarding legacy cryptographic algorithms like ECC, DSA, and Diffie-Hellman. Security teams must accelerate migration schedules to post-quantum and robust modern cryptographic standards to secure web traffic and enterprise infrastructure.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "accelerate",
+        "action",
+        "algorithms",
+        "cisa",
+        "cryptographic",
+        "diffie",
+        "discoveries",
+        "dsa",
+        "ecc",
+        "enterprise",
+        "following",
+        "government",
+        "groundbreaking",
+        "has",
+        "hellman",
+        "immediate",
+        "infrastructure",
+        "issued",
+        "legacy",
+        "like",
+        "mathematical",
+        "migration",
+        "modern",
+        "must"
+      ],
+      "research_date": "2026-12-31",
+      "creation_date": "2026-12-31",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2026-12-31-nsa-cisa-urgent-action-cryptographic-algorithms-ai-threats",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2026-12-31T14:10:54+05:30 | Synced from repository blog content/post/2026-12-31-nsa-cisa-urgent-action-cryptographic-algorithms-ai-threats"
       ]
     }
   ]

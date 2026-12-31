@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2026-12-31T20:27:21+05:30",
+  "last_updated_ist": "2027-01-01T00:24:53+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3113,6 +3113,52 @@
       "scores": null,
       "audit_log": [
         "2026-12-31T20:27:21+05:30 | Synced from repository blog content/post/2026-12-31-unpacking-cve-2026-107101-trellix-hx-console-auth-bypass"
+      ]
+    },
+    {
+      "topic_id": "2026-12-31-baseline-e38b2d2f",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Mastering Claude-BugHunter: The AI Skill Bundle Transforming Bug Bounty and Red-Teaming in 2027",
+      "summary": "Explore Claude-BugHunter, an advanced AI skill bundle for bug bounties and red-team operations. Learn how it automates vulnerability analysis, integrates into SecOps pipelines, and helps defenders secure modern applications.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "2027",
+        "advanced",
+        "analysis",
+        "applications",
+        "automates",
+        "bounties",
+        "bounty",
+        "bug",
+        "bughunter",
+        "bundle",
+        "claude",
+        "defenders",
+        "explore",
+        "helps",
+        "integrates",
+        "learn",
+        "mastering",
+        "modern",
+        "operations",
+        "pipelines",
+        "red",
+        "secops",
+        "secure",
+        "skill"
+      ],
+      "research_date": "2026-12-31",
+      "creation_date": "2026-12-31",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2027-01-01-mastering-claude-bughunter-ai-red-team-skill-bundle",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2027-01-01T00:24:53+05:30 | Synced from repository blog content/post/2027-01-01-mastering-claude-bughunter-ai-red-team-skill-bundle"
       ]
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2027-01-01T00:24:53+05:30",
+  "last_updated_ist": "2027-01-01T14:27:37+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3159,6 +3159,52 @@
       "scores": null,
       "audit_log": [
         "2027-01-01T00:24:53+05:30 | Synced from repository blog content/post/2027-01-01-mastering-claude-bughunter-ai-red-team-skill-bundle"
+      ]
+    },
+    {
+      "topic_id": "2027-01-01-baseline-432f6142",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the Foxit Admin Console Breach: Defending Cross-Tenant Authorization and Microsoft Entra Integrations",
+      "summary": "Foxit recently disclosed a coordinated cyberattack targeting its Admin Console and PDF Single Sign-On applications. Attackers exploited cross-tenant authorization vulnerabilities to access integration settings and credentials. This deep dive explores how the attack unfolded, why cross-tenant boundaries fail, and actionable steps to secure enterprise cloud integrations.",
+      "cve_ids": [],
+      "tool_names": [],
+      "keywords": [
+        "access",
+        "actionable",
+        "admin",
+        "applications",
+        "attackers",
+        "authorization",
+        "boundaries",
+        "breach",
+        "cloud",
+        "console",
+        "coordinated",
+        "credentials",
+        "cross",
+        "cyberattack",
+        "deep",
+        "defending",
+        "disclosed",
+        "dive",
+        "enterprise",
+        "entra",
+        "exploited",
+        "explores",
+        "fail",
+        "foxit"
+      ],
+      "research_date": "2027-01-01",
+      "creation_date": "2027-01-01",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2027-01-01-unpacking-foxit-admin-console-breach-entra-integration-secur",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2027-01-01T14:27:37+05:30 | Synced from repository blog content/post/2027-01-01-unpacking-foxit-admin-console-breach-entra-integration-secur"
       ]
     }
   ]

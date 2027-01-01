@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2027-01-01T14:27:37+05:30",
+  "last_updated_ist": "2027-01-01T20:56:56+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3205,6 +3205,54 @@
       "scores": null,
       "audit_log": [
         "2027-01-01T14:27:37+05:30 | Synced from repository blog content/post/2027-01-01-unpacking-foxit-admin-console-breach-entra-integration-secur"
+      ]
+    },
+    {
+      "topic_id": "2027-01-01-baseline-ccdffadc",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-160777: HaloPSA Authentication Bypass and Defending Enterprise Service Desks",
+      "summary": "Discover how CVE-2026-160777 enables unauthenticated remote database operations via alternate path routing in HaloPSA, why CISA added it to the KEV catalog, and how to defend your service desk architecture against active exploitation.",
+      "cve_ids": [
+        "CVE-2026-160777"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "160777",
+        "2026",
+        "active",
+        "added",
+        "against",
+        "alternate",
+        "architecture",
+        "authentication",
+        "bypass",
+        "catalog",
+        "cisa",
+        "cve",
+        "database",
+        "defend",
+        "defending",
+        "desk",
+        "desks",
+        "discover",
+        "enables",
+        "enterprise",
+        "exploitation",
+        "halopsa",
+        "kev",
+        "operations"
+      ],
+      "research_date": "2027-01-01",
+      "creation_date": "2027-01-01",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2027-01-01-unpacking-cve-2026-160777-halopsa-authentication-bypass",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2027-01-01T20:56:56+05:30 | Synced from repository blog content/post/2027-01-01-unpacking-cve-2026-160777-halopsa-authentication-bypass"
       ]
     }
   ]

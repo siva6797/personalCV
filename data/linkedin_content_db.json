@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2027-01-02T14:05:38+05:30",
+  "last_updated_ist": "2027-01-02T19:37:46+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3347,6 +3347,55 @@
       "scores": null,
       "audit_log": [
         "2027-01-02T14:05:38+05:30 | Synced from repository blog content/post/2027-01-02-unpacking-downpour-ios-exploit-kit-defending-mobile-browsers"
+      ]
+    },
+    {
+      "topic_id": "2027-01-02-baseline-72278f07",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking CVE-2026-149566: Broadcom VMware vCenter OS Command Injection and Enterprise Defense",
+      "summary": "Dive into CVE-2026-149566, a critical OS command injection vulnerability in VMware vCenter's sendmail workflow. Learn how attackers exploit administrative privileges and how security teams can detect, mitigate, and harden their virtualization environments.",
+      "cve_ids": [
+        "CVE-2026-149566",
+        "cve-2026-149566"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "149566",
+        "2026",
+        "administrative",
+        "attackers",
+        "broadcom",
+        "can",
+        "command",
+        "critical",
+        "cve",
+        "defense",
+        "detect",
+        "dive",
+        "enterprise",
+        "environments",
+        "exploit",
+        "harden",
+        "injection",
+        "learn",
+        "mitigate",
+        "privileges",
+        "sendmail",
+        "teams",
+        "their",
+        "unpacking"
+      ],
+      "research_date": "2027-01-02",
+      "creation_date": "2027-01-02",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2027-01-02-unpacking-cve-2026-149566-vmware-vcenter-command-injection",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2027-01-02T19:37:46+05:30 | Synced from repository blog content/post/2027-01-02-unpacking-cve-2026-149566-vmware-vcenter-command-injection"
       ]
     }
   ]

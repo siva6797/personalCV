@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "baseline_note": "Seeded from repository content/post/ archive and data/social_ledger.json. Native historical LinkedIn posts not in this repo cannot be fetched without LinkedIn Member Read API permissions.",
-  "last_updated_ist": "2027-01-02T00:27:55+05:30",
+  "last_updated_ist": "2027-01-02T14:05:38+05:30",
   "posts": [
     {
       "topic_id": "2019-05-21-baseline-d099e31d",
@@ -3299,6 +3299,54 @@
       "scores": null,
       "audit_log": [
         "2027-01-02T00:27:55+05:30 | Synced from repository blog content/post/2027-01-02-sniffnet-modern-open-source-network-monitoring-tool"
+      ]
+    },
+    {
+      "topic_id": "2027-01-02-baseline-a239e4be",
+      "category": "baseline_archive",
+      "slot": 0,
+      "title": "Unpacking the d0wnp0ur iOS Exploit Kit: Defending Mobile Web Browsers and User Sessions",
+      "summary": "Discover the mechanics of the newly emerged d0wnp0ur exploit kit targeting iOS 27 users via compromised websites. Learn how zero-interaction browser exploits threaten session cookies and explore robust defensive measures.",
+      "cve_ids": [
+        "CVE-2026-132519"
+      ],
+      "tool_names": [],
+      "keywords": [
+        "browser",
+        "browsers",
+        "compromised",
+        "cookies",
+        "d0wnp0ur",
+        "defending",
+        "defensive",
+        "discover",
+        "emerged",
+        "exploit",
+        "exploits",
+        "explore",
+        "interaction",
+        "ios",
+        "kit",
+        "learn",
+        "measures",
+        "mechanics",
+        "mobile",
+        "newly",
+        "robust",
+        "session",
+        "sessions",
+        "targeting"
+      ],
+      "research_date": "2027-01-02",
+      "creation_date": "2027-01-02",
+      "status": "Baseline Archive",
+      "linkedin_post_url": null,
+      "published_at": null,
+      "source_folder": "2027-01-02-unpacking-downpour-ios-exploit-kit-defending-mobile-browsers",
+      "sources": [],
+      "scores": null,
+      "audit_log": [
+        "2027-01-02T14:05:38+05:30 | Synced from repository blog content/post/2027-01-02-unpacking-downpour-ios-exploit-kit-defending-mobile-browsers"
       ]
     }
   ]
